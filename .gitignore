@@ -1,0 +1,37 @@
+# Dépendances et build
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Secrets : seul .env.example va sur GitHub
+.env
+.env.*
+!.env.example
+
+# Base de données
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+npm-debug.log*
+
+# Réglages d'éditeur
+.vscode/
+.idea/
+*.swp
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archives du projet
+*.zip
+*.rar
+*.7z
+*.tar.gz
