@@ -1,5 +1,6 @@
 // Serveur CinéMatch. Lancement : npm run server (Node lit .env grâce à --env-file).
 import express, { type ErrorRequestHandler } from 'express';
+import './db.ts';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
