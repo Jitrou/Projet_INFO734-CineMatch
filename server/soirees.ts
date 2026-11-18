@@ -62,3 +62,39 @@ soirees.post('/', (req, res) => {
 
   res.status(201).json(soiree);
 });
+// Les membres d'une soirée, dans l'ordre où ils ont été ajoutés.
+const lireMembres = db.prepare('SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id');
+
+// GET /api/soirees : toutes les soirées, la plus proche d'aujourd'hui en premier.
+soirees.get('/', (_req, res) => {
+  const lignes = db
+    .prepare(
+      "SELECT id, nom, date FROM soirees ORDER BY ABS(julianday(date) - julianday('now')), id",
+    )
+    .all();
+  const liste = lignes.map((s) => ({ ...s, membres: lireMembres.all(s.id) }));
+  res.json(liste);
+});
+
+// GET /api/soirees/:id : une soirée, ses membres et ses films proposés.
+soirees.get('/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "L'identifiant de la soirée doit être un entier positif." });
+    return;
+  }
+
+  const soiree = db.prepare('SELECT id, nom, date FROM soirees WHERE id = ?').get(id);
+  if (!soiree) {
+    res.status(404).json({ error: "Cette soirée n'existe pas." });
+    return;
+  }
+
+  const propositions = db
+    .prepare(
+      'SELECT id, membre_id, tmdb_id, titre, annee, affiche FROM propositions WHERE soiree_id = ? ORDER BY id',
+    )
+    .all(id);
+
+  res.json({ ...soiree, membres: lireMembres.all(id), propositions });
+});
