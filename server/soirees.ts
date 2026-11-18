@@ -66,6 +66,14 @@ soirees.post('/', (req, res) => {
 // Les membres d'une soirée, dans l'ordre où ils ont été ajoutés.
 const lireMembres = db.prepare('SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id');
 
+// Qui a voté quoi sur une proposition.
+const lireVotes = db.prepare(
+  `SELECT v.membre_id, m.prenom, v.valeur
+   FROM votes v JOIN membres m ON m.id = v.membre_id
+   WHERE v.proposition_id = ?
+   ORDER BY m.id`,
+);
+
 // GET /api/soirees : toutes les soirées, la plus proche d'aujourd'hui en premier.
 soirees.get('/', (_req, res) => {
   const lignes = db
@@ -91,14 +99,26 @@ soirees.get('/:id', (req, res) => {
     return;
   }
 
-  const propositions = db
+  // Le classement : oui = +1, non = -1, vu = 0, calculé par la base à partir des votes.
+  // Égalité : le plus de « oui » d'abord, puis le film proposé le plus tôt.
+  const classement = db
     .prepare(
-      'SELECT id, membre_id, tmdb_id, titre, annee, affiche FROM propositions WHERE soiree_id = ? ORDER BY id',
+      `SELECT p.id, p.membre_id, p.tmdb_id, p.titre, p.annee, p.affiche,
+              SUM(CASE v.valeur WHEN 'oui' THEN 1 WHEN 'non' THEN -1 ELSE 0 END) AS score,
+              COUNT(CASE WHEN v.valeur = 'oui' THEN 1 END) AS nb_oui
+       FROM propositions p
+       LEFT JOIN votes v ON v.proposition_id = p.id
+       WHERE p.soiree_id = ?
+       GROUP BY p.id
+       ORDER BY score DESC, nb_oui DESC, p.id ASC`,
     )
     .all(id);
 
+  const propositions = classement.map((p) => ({ ...p, votes: lireVotes.all(p.id) }));
+
   res.json({ ...soiree, membres: lireMembres.all(id), propositions });
 });
+
 // Un entier strictement positif, ou null si la valeur n'en est pas un.
 function entierPositif(valeur: unknown): number | null {
   if (typeof valeur !== 'number' && typeof valeur !== 'string') return null;

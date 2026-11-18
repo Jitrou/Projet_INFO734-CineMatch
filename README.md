@@ -20,7 +20,8 @@ _À compléter._
 
 ## Règle d'égalité
 
-_À compléter : comment on départage deux films à égalité._
+Chaque « oui » vaut +1, chaque « non » −1, « déjà vu » 0. Le film avec le plus de points est le film du soir.
+À points égaux, le film qui a le plus de « oui » passe devant ; s'il y a encore égalité, le film proposé le plus tôt.
 
 ## En ligne
 
