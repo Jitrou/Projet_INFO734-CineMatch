@@ -1,6 +1,7 @@
 // Serveur CinéMatch. Lancement : npm run server (Node lit .env grâce à --env-file).
 import express, { type ErrorRequestHandler } from 'express';
 import './db.ts';
+import { soirees } from './soirees.ts';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
@@ -17,10 +18,16 @@ app.use(invalidJson);
 app.get('/api/sante', (_req, res) => {
   res.json({ jetonTmdb: process.env.TMDB_TOKEN ? 'présent' : 'absent' });
 });
-
+// Les routes des soirées, rangées dans server/soirees.ts.
+app.use('/api/soirees', soirees);
 // Toute autre adresse /api : 404 en JSON.
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Adresse inconnue.' });
 });
-
+// Erreur imprévue dans une route : 500 en JSON, et le détail dans le terminal.
+const erreurServeur: ErrorRequestHandler = (err, _req, res, _next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Erreur du serveur.' });
+};
+app.use(erreurServeur);
 app.listen(port, () => console.log(`API CinéMatch : http://localhost:${port}/api/sante`));
