@@ -194,3 +194,43 @@ soirees.delete('/:id/propositions/:propositionId', (req, res) => {
   db.prepare('DELETE FROM propositions WHERE id = ?').run(propositionId);
   res.status(204).end();
 });
+const VALEURS_DE_VOTE = ['oui', 'non', 'vu'];
+
+// PUT /api/soirees/:id/propositions/:propositionId/vote { membreId, valeur } : voter.
+soirees.put('/:id/propositions/:propositionId/vote', (req, res) => {
+  const soireeId = entierPositif(req.params.id);
+  const propositionId = entierPositif(req.params.propositionId);
+  const membreId = entierPositif(req.body?.membreId);
+  if (soireeId === null || propositionId === null || membreId === null) {
+    res.status(400).json({ error: 'soirée, proposition et membreId doivent être des entiers positifs.' });
+    return;
+  }
+
+  const valeur = req.body?.valeur;
+  if (!VALEURS_DE_VOTE.includes(valeur)) {
+    res.status(400).json({ error: 'Le vote doit valoir "oui", "non" ou "vu".' });
+    return;
+  }
+
+  const proposition = db.prepare('SELECT soiree_id FROM propositions WHERE id = ?').get(propositionId);
+  if (!proposition) {
+    res.status(404).json({ error: "Cette proposition n'existe pas." });
+    return;
+  }
+  if (proposition.soiree_id !== soireeId) {
+    res.status(400).json({ error: "Cette proposition n'appartient pas à cette soirée." });
+    return;
+  }
+  if (!membreDeLaSoiree.get(membreId, soireeId)) {
+    res.status(400).json({ error: 'Ce membre ne fait pas partie de cette soirée.' });
+    return;
+  }
+
+  // Un vote par membre et par film : s'il existe déjà, on remplace sa valeur.
+  db.prepare(
+    `INSERT INTO votes (membre_id, proposition_id, valeur) VALUES (?, ?, ?)
+     ON CONFLICT (membre_id, proposition_id) DO UPDATE SET valeur = excluded.valeur`,
+  ).run(membreId, propositionId, valeur);
+
+  res.json({ membre_id: membreId, proposition_id: propositionId, valeur });
+});
