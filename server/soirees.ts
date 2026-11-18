@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { db } from './db.ts';
+import { ErreurTmdb, lireFilm } from './tmdb.ts';
 
 export const soirees = Router();
 
@@ -97,4 +98,99 @@ soirees.get('/:id', (req, res) => {
     .all(id);
 
   res.json({ ...soiree, membres: lireMembres.all(id), propositions });
+});
+// Un entier strictement positif, ou null si la valeur n'en est pas un.
+function entierPositif(valeur: unknown): number | null {
+  if (typeof valeur !== 'number' && typeof valeur !== 'string') return null;
+  const n = Number(valeur);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+const soireeExiste = db.prepare('SELECT 1 FROM soirees WHERE id = ?');
+const membreDeLaSoiree = db.prepare('SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?');
+const dejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND tmdb_id = ?');
+
+// POST /api/soirees/:id/propositions { membreId, tmdbId } : proposer un film.
+soirees.post('/:id/propositions', async (req, res) => {
+  const soireeId = entierPositif(req.params.id);
+  const membreId = entierPositif(req.body?.membreId);
+  const tmdbId = entierPositif(req.body?.tmdbId);
+  if (soireeId === null || membreId === null || tmdbId === null) {
+    res.status(400).json({ error: 'soirée, membreId et tmdbId doivent être des entiers positifs.' });
+    return;
+  }
+
+  if (!soireeExiste.get(soireeId)) {
+    res.status(404).json({ error: "Cette soirée n'existe pas." });
+    return;
+  }
+  if (!membreDeLaSoiree.get(membreId, soireeId)) {
+    res.status(400).json({ error: 'Ce membre ne fait pas partie de cette soirée.' });
+    return;
+  }
+  if (dejaPropose.get(soireeId, tmdbId)) {
+    res.status(409).json({ error: 'Ce film est déjà proposé.' });
+    return;
+  }
+
+  let film;
+  try {
+    film = await lireFilm(tmdbId);
+  } catch (err) {
+    if (err instanceof ErreurTmdb) {
+      res.status(err.statut).json({ error: err.message });
+      return;
+    }
+    throw err;
+  }
+
+  const resultat = db
+    .prepare(
+      `INSERT INTO propositions (soiree_id, membre_id, tmdb_id, titre, annee, affiche)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (soiree_id, tmdb_id) DO NOTHING`,
+    )
+    .run(soireeId, membreId, tmdbId, film.titre, film.annee, film.affiche);
+
+  // Proposé par quelqu'un d'autre pendant qu'on attendait TMDB.
+  if (resultat.changes === 0) {
+    res.status(409).json({ error: 'Ce film est déjà proposé.' });
+    return;
+  }
+
+  res.status(201).json({
+    id: Number(resultat.lastInsertRowid),
+    membre_id: membreId,
+    tmdb_id: tmdbId,
+    titre: film.titre,
+    annee: film.annee,
+    affiche: film.affiche,
+  });
+});
+
+// DELETE /api/soirees/:id/propositions/:propositionId { membreId } : retirer sa proposition.
+soirees.delete('/:id/propositions/:propositionId', (req, res) => {
+  const soireeId = entierPositif(req.params.id);
+  const propositionId = entierPositif(req.params.propositionId);
+  const membreId = entierPositif(req.body?.membreId);
+  if (soireeId === null || propositionId === null || membreId === null) {
+    res.status(400).json({ error: 'soirée, proposition et membreId doivent être des entiers positifs.' });
+    return;
+  }
+
+  const proposition = db
+    .prepare('SELECT membre_id FROM propositions WHERE id = ? AND soiree_id = ?')
+    .get(propositionId, soireeId);
+  if (!proposition) {
+    res.status(404).json({ error: "Cette proposition n'existe pas." });
+    return;
+  }
+  if (proposition.membre_id !== membreId) {
+    res.status(403).json({ error: 'Tu ne peux retirer que tes propres propositions.' });
+    return;
+  }
+
+  // Les votes de cette proposition partent avec elle (ON DELETE CASCADE).
+  db.prepare('DELETE FROM propositions WHERE id = ?').run(propositionId);
+  res.status(204).end();
 });
