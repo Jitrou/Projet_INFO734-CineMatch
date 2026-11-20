@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { FormulaireSoiree } from '../components/FormulaireSoiree';
 import { listerSoirees, type ListeSoirees, type Soiree } from '../api/soirees';
 
 const formatDate = new Intl.DateTimeFormat('fr-FR', {
@@ -29,6 +30,7 @@ export function SoireesPage() {
   return (
     <section>
       <h1>Les soirées</h1>
+      <FormulaireSoiree onCreee={charger} />
       <Liste soirees={soirees} erreur={erreur} />
     </section>
   );
