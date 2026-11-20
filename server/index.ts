@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import './db.ts';
 import { soirees } from './soirees.ts';
 import { films } from './films.ts';
+import { recherche } from './recherche.ts';
 import { ErreurTmdb } from './tmdb.ts';
 
 const app = express();
@@ -27,6 +28,7 @@ app.get('/api/sante', (_req, res) => {
 });
 app.use('/api/soirees', soirees);
 app.use('/api/films', films);
+app.use('/api/recherche', recherche);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Adresse inconnue.' });

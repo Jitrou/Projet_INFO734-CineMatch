@@ -44,15 +44,36 @@ export function adresseAffiche(chemin: string | null): string | null {
   return chemin ? IMAGES + chemin : null;
 }
 
-export async function lireFilm(id: number) {
-  const f = await demanderTmdb<FilmTmdb>(`/movie/${id}`);
+function reduireFilm(f: FilmTmdb) {
   return {
     id: f.id,
     titre: f.title,
     annee: f.release_date ? Number(f.release_date.slice(0, 4)) : null,
     affiche: adresseAffiche(f.poster_path),
+  };
+}
+
+export async function lireFilm(id: number) {
+  const f = await demanderTmdb<FilmTmdb>(`/movie/${id}`);
+  return {
+    ...reduireFilm(f),
     resume: f.overview || '',
     duree: f.runtime || null,
     genres: (f.genres ?? []).map((g) => g.name),
   };
+}
+
+type ListeTmdb = { results?: FilmTmdb[] };
+
+async function listerFilms(chemin: string, params: Record<string, string> = {}) {
+  const reponse = await demanderTmdb<ListeTmdb>(chemin, params);
+  return (reponse.results ?? []).map(reduireFilm);
+}
+
+export function lireFilmsPopulaires() {
+  return listerFilms('/movie/popular');
+}
+
+export function rechercherFilms(titre: string) {
+  return listerFilms('/search/movie', { query: titre });
 }

@@ -1,8 +1,12 @@
 import { Router } from 'express';
-import { lireFilm } from './tmdb.ts';
+import { lireFilm, lireFilmsPopulaires } from './tmdb.ts';
 import { entierPositif } from './verifier.ts';
 
 export const films = Router();
+
+films.get('/populaires', async (_req, res) => {
+  res.json(await lireFilmsPopulaires());
+});
 
 films.get('/:id', async (req, res) => {
   const id = entierPositif(req.params.id);
