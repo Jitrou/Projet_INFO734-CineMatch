@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db } from './db.ts';
-import { ErreurTmdb, lireFilm } from './tmdb.ts';
+import { lireFilm } from './tmdb.ts';
 import { entierPositif } from './verifier.ts';
 
 export const soirees = Router();
@@ -137,16 +137,7 @@ soirees.post('/:id/propositions', async (req, res) => {
     return;
   }
 
-  let film;
-  try {
-    film = await lireFilm(tmdbId);
-  } catch (err) {
-    if (err instanceof ErreurTmdb) {
-      res.status(err.statut).json({ error: err.message });
-      return;
-    }
-    throw err;
-  }
+  const film = await lireFilm(tmdbId);
 
   const resultat = db
     .prepare(
