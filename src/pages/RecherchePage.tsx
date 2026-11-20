@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { lireFilmsPopulaires, rechercherFilms, type FilmAccueil } from '../api/films';
-
-// Page d'accueil : les films populaires TMDB.
 export function RecherchePage() {
   const [films, setFilms] = useState<FilmAccueil[]>([]);
   const [chargement, setChargement] = useState(true);

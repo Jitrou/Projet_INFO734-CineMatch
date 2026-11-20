@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 
-// Toute adresse qui ne correspond à aucune page.
 export function PageIntrouvable() {
   return (
     <section>

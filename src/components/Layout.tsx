@@ -1,6 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
 
-// Le cadre commun à toutes les pages : en-tête avec le menu, la page, le pied de page.
 export function Layout() {
   return (
     <>

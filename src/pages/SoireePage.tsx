@@ -1,6 +1,5 @@
 import { useParams } from 'react-router';
 
-// La page d'une soirée, à l'adresse /soirees/:id (tickets #14, #15, #16).
 export function SoireePage() {
   const { id } = useParams();
   return (
