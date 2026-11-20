@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { ErreurTmdb, lireFilm } from './tmdb.ts';
+import { entierPositif } from './verifier.ts';
 
 export const films = Router();
 
 films.get('/:id', async (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
+  const id = entierPositif(req.params.id);
+  if (id === null) {
     res.status(400).json({ error: "L'identifiant du film doit être un entier positif." });
     return;
   }

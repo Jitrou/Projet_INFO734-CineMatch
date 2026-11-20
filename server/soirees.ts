@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db } from './db.ts';
 import { ErreurTmdb, lireFilm } from './tmdb.ts';
+import { entierPositif } from './verifier.ts';
 
 export const soirees = Router();
 
@@ -80,8 +81,8 @@ soirees.get('/', (_req, res) => {
 });
 
 soirees.get('/:id', (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
+  const id = entierPositif(req.params.id);
+  if (id === null) {
     res.status(400).json({ error: "L'identifiant de la soirée doit être un entier positif." });
     return;
   }
@@ -109,12 +110,6 @@ soirees.get('/:id', (req, res) => {
 
   res.json({ ...soiree, membres: lireMembres.all(id), propositions });
 });
-
-function entierPositif(valeur: unknown): number | null {
-  if (typeof valeur !== 'number' && typeof valeur !== 'string') return null;
-  const n = Number(valeur);
-  return Number.isInteger(n) && n > 0 ? n : null;
-}
 
 const soireeExiste = db.prepare('SELECT 1 FROM soirees WHERE id = ?');
 const membreDeLaSoiree = db.prepare('SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?');
