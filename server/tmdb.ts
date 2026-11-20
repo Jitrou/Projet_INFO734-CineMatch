@@ -44,41 +44,36 @@ export function adresseAffiche(chemin: string | null): string | null {
   return chemin ? IMAGES + chemin : null;
 }
 
-export async function lireFilm(id: number) {
-  const f = await demanderTmdb<FilmTmdb>(`/movie/${id}`);
+function reduireFilm(f: FilmTmdb) {
   return {
     id: f.id,
     titre: f.title,
     annee: f.release_date ? Number(f.release_date.slice(0, 4)) : null,
     affiche: adresseAffiche(f.poster_path),
+  };
+}
+
+export async function lireFilm(id: number) {
+  const f = await demanderTmdb<FilmTmdb>(`/movie/${id}`);
+  return {
+    ...reduireFilm(f),
     resume: f.overview || '',
     duree: f.runtime || null,
     genres: (f.genres ?? []).map((g) => g.name),
   };
 }
 
-type ReponseListeTmdb = {
-  results?: FilmTmdb[];
-};
+type ListeTmdb = { results?: FilmTmdb[] };
 
-function reduireFilm(f: FilmTmdb) {
-  const annee = typeof f.release_date === 'string' && /^\d{4}/.test(f.release_date)
-    ? Number(f.release_date.slice(0, 4))
-    : null;
-  return {
-    id: f.id,
-    titre: f.title,
-    annee,
-    affiche: typeof f.poster_path === 'string' ? adresseAffiche(f.poster_path) : null,
-  };
-}
-
-export async function lireFilmsPopulaires(page = 1) {
-  const reponse = await demanderTmdb<ReponseListeTmdb>('/movie/popular', { page: String(page) });
+async function listerFilms(chemin: string, params: Record<string, string> = {}) {
+  const reponse = await demanderTmdb<ListeTmdb>(chemin, params);
   return (reponse.results ?? []).map(reduireFilm);
 }
 
-export async function rechercherFilms(titre: string) {
-  const reponse = await demanderTmdb<ReponseListeTmdb>('/search/movie', { query: titre });
-  return (reponse.results ?? []).map(reduireFilm);
+export function lireFilmsPopulaires() {
+  return listerFilms('/movie/popular');
+}
+
+export function rechercherFilms(titre: string) {
+  return listerFilms('/search/movie', { query: titre });
 }
