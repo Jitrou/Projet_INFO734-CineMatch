@@ -41,7 +41,6 @@ const insererProposition = db.prepare(
 const lirePropositionDeLaSoiree = db.prepare(
   'SELECT membre_id FROM propositions WHERE id = ? AND soiree_id = ?',
 );
-const lireProposition = db.prepare('SELECT soiree_id FROM propositions WHERE id = ?');
 const supprimerProposition = db.prepare('DELETE FROM propositions WHERE id = ?');
 const enregistrerVote = db.prepare(
   `INSERT INTO votes (membre_id, proposition_id, valeur) VALUES (?, ?, ?)
@@ -215,13 +214,8 @@ soirees.put('/:id/propositions/:propositionId/vote', (req, res) => {
     return;
   }
 
-  const proposition = lireProposition.get(propositionId);
-  if (!proposition) {
+  if (!lirePropositionDeLaSoiree.get(propositionId, soireeId)) {
     res.status(404).json({ error: "Cette proposition n'existe pas." });
-    return;
-  }
-  if (proposition.soiree_id !== soireeId) {
-    res.status(400).json({ error: "Cette proposition n'appartient pas à cette soirée." });
     return;
   }
   if (!membreDeLaSoiree.get(membreId, soireeId)) {
