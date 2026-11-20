@@ -5,6 +5,46 @@ import { entierPositif } from './verifier.ts';
 
 export const soirees = Router();
 
+const insererSoiree = db.prepare('INSERT INTO soirees (nom, date) VALUES (?, ?)');
+const insererMembre = db.prepare('INSERT INTO membres (soiree_id, prenom) VALUES (?, ?)');
+const listerSoirees = db.prepare(
+  "SELECT id, nom, date FROM soirees ORDER BY ABS(julianday(date) - julianday('now')), id",
+);
+const lireSoiree = db.prepare('SELECT id, nom, date FROM soirees WHERE id = ?');
+const lireMembres = db.prepare('SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id');
+const lireClassement = db.prepare(
+  `SELECT p.id, p.membre_id, p.tmdb_id, p.titre, p.annee, p.affiche,
+          SUM(CASE v.valeur WHEN 'oui' THEN 1 WHEN 'non' THEN -1 ELSE 0 END) AS score,
+          COUNT(CASE WHEN v.valeur = 'oui' THEN 1 END) AS nb_oui
+   FROM propositions p
+   LEFT JOIN votes v ON v.proposition_id = p.id
+   WHERE p.soiree_id = ?
+   GROUP BY p.id
+   ORDER BY score DESC, nb_oui DESC, p.id ASC`,
+);
+const lireVotes = db.prepare(
+  `SELECT v.membre_id, m.prenom, v.valeur
+   FROM votes v JOIN membres m ON m.id = v.membre_id
+   WHERE v.proposition_id = ?
+   ORDER BY m.id`,
+);
+const membreDeLaSoiree = db.prepare('SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?');
+const dejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND tmdb_id = ?');
+const insererProposition = db.prepare(
+  `INSERT INTO propositions (soiree_id, membre_id, tmdb_id, titre, annee, affiche)
+   VALUES (?, ?, ?, ?, ?, ?)
+   ON CONFLICT (soiree_id, tmdb_id) DO NOTHING`,
+);
+const lirePropositionDeLaSoiree = db.prepare(
+  'SELECT membre_id FROM propositions WHERE id = ? AND soiree_id = ?',
+);
+const lireProposition = db.prepare('SELECT soiree_id FROM propositions WHERE id = ?');
+const supprimerProposition = db.prepare('DELETE FROM propositions WHERE id = ?');
+const enregistrerVote = db.prepare(
+  `INSERT INTO votes (membre_id, proposition_id, valeur) VALUES (?, ?, ?)
+   ON CONFLICT (membre_id, proposition_id) DO UPDATE SET valeur = excluded.valeur`,
+);
+
 type SoireeValide = { nom: string; date: string; membres: string[] };
 
 function verifierSoiree(body: unknown): SoireeValide | string {
@@ -33,6 +73,7 @@ function dateExiste(texte: string): boolean {
   const d = new Date(texte + 'T00:00:00Z');
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === texte;
 }
+
 soirees.post('/', (req, res) => {
   const resultat = verifierSoiree(req.body);
   if (typeof resultat === 'string') {
@@ -40,9 +81,6 @@ soirees.post('/', (req, res) => {
     return;
   }
   const { nom, date, membres } = resultat;
-
-  const insererSoiree = db.prepare('INSERT INTO soirees (nom, date) VALUES (?, ?)');
-  const insererMembre = db.prepare('INSERT INTO membres (soiree_id, prenom) VALUES (?, ?)');
 
   let soiree;
   db.exec('BEGIN');
@@ -61,22 +99,9 @@ soirees.post('/', (req, res) => {
 
   res.status(201).json(soiree);
 });
-const lireMembres = db.prepare('SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id');
-
-const lireVotes = db.prepare(
-  `SELECT v.membre_id, m.prenom, v.valeur
-   FROM votes v JOIN membres m ON m.id = v.membre_id
-   WHERE v.proposition_id = ?
-   ORDER BY m.id`,
-);
 
 soirees.get('/', (_req, res) => {
-  const lignes = db
-    .prepare(
-      "SELECT id, nom, date FROM soirees ORDER BY ABS(julianday(date) - julianday('now')), id",
-    )
-    .all();
-  const liste = lignes.map((s) => ({ ...s, membres: lireMembres.all(s.id) }));
+  const liste = listerSoirees.all().map((s) => ({ ...s, membres: lireMembres.all(s.id) }));
   res.json(liste);
 });
 
@@ -87,33 +112,15 @@ soirees.get('/:id', (req, res) => {
     return;
   }
 
-  const soiree = db.prepare('SELECT id, nom, date FROM soirees WHERE id = ?').get(id);
+  const soiree = lireSoiree.get(id);
   if (!soiree) {
     res.status(404).json({ error: "Cette soirée n'existe pas." });
     return;
   }
 
-  const classement = db
-    .prepare(
-      `SELECT p.id, p.membre_id, p.tmdb_id, p.titre, p.annee, p.affiche,
-              SUM(CASE v.valeur WHEN 'oui' THEN 1 WHEN 'non' THEN -1 ELSE 0 END) AS score,
-              COUNT(CASE WHEN v.valeur = 'oui' THEN 1 END) AS nb_oui
-       FROM propositions p
-       LEFT JOIN votes v ON v.proposition_id = p.id
-       WHERE p.soiree_id = ?
-       GROUP BY p.id
-       ORDER BY score DESC, nb_oui DESC, p.id ASC`,
-    )
-    .all(id);
-
-  const propositions = classement.map((p) => ({ ...p, votes: lireVotes.all(p.id) }));
-
+  const propositions = lireClassement.all(id).map((p) => ({ ...p, votes: lireVotes.all(p.id) }));
   res.json({ ...soiree, membres: lireMembres.all(id), propositions });
 });
-
-const soireeExiste = db.prepare('SELECT 1 FROM soirees WHERE id = ?');
-const membreDeLaSoiree = db.prepare('SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?');
-const dejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND tmdb_id = ?');
 
 soirees.post('/:id/propositions', async (req, res) => {
   const soireeId = entierPositif(req.params.id);
@@ -124,7 +131,7 @@ soirees.post('/:id/propositions', async (req, res) => {
     return;
   }
 
-  if (!soireeExiste.get(soireeId)) {
+  if (!lireSoiree.get(soireeId)) {
     res.status(404).json({ error: "Cette soirée n'existe pas." });
     return;
   }
@@ -138,14 +145,14 @@ soirees.post('/:id/propositions', async (req, res) => {
   }
 
   const film = await lireFilm(tmdbId);
-
-  const resultat = db
-    .prepare(
-      `INSERT INTO propositions (soiree_id, membre_id, tmdb_id, titre, annee, affiche)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (soiree_id, tmdb_id) DO NOTHING`,
-    )
-    .run(soireeId, membreId, tmdbId, film.titre, film.annee, film.affiche);
+  const resultat = insererProposition.run(
+    soireeId,
+    membreId,
+    tmdbId,
+    film.titre,
+    film.annee,
+    film.affiche,
+  );
 
   if (resultat.changes === 0) {
     res.status(409).json({ error: 'Ce film est déjà proposé.' });
@@ -171,9 +178,7 @@ soirees.delete('/:id/propositions/:propositionId', (req, res) => {
     return;
   }
 
-  const proposition = db
-    .prepare('SELECT membre_id FROM propositions WHERE id = ? AND soiree_id = ?')
-    .get(propositionId, soireeId);
+  const proposition = lirePropositionDeLaSoiree.get(propositionId, soireeId);
   if (!proposition) {
     res.status(404).json({ error: "Cette proposition n'existe pas." });
     return;
@@ -183,9 +188,10 @@ soirees.delete('/:id/propositions/:propositionId', (req, res) => {
     return;
   }
 
-  db.prepare('DELETE FROM propositions WHERE id = ?').run(propositionId);
+  supprimerProposition.run(propositionId);
   res.status(204).end();
 });
+
 const VALEURS_DE_VOTE = ['oui', 'non', 'vu'];
 
 soirees.put('/:id/propositions/:propositionId/vote', (req, res) => {
@@ -203,7 +209,7 @@ soirees.put('/:id/propositions/:propositionId/vote', (req, res) => {
     return;
   }
 
-  const proposition = db.prepare('SELECT soiree_id FROM propositions WHERE id = ?').get(propositionId);
+  const proposition = lireProposition.get(propositionId);
   if (!proposition) {
     res.status(404).json({ error: "Cette proposition n'existe pas." });
     return;
@@ -217,10 +223,6 @@ soirees.put('/:id/propositions/:propositionId/vote', (req, res) => {
     return;
   }
 
-  db.prepare(
-    `INSERT INTO votes (membre_id, proposition_id, valeur) VALUES (?, ?, ?)
-     ON CONFLICT (membre_id, proposition_id) DO UPDATE SET valeur = excluded.valeur`,
-  ).run(membreId, propositionId, valeur);
-
+  enregistrerVote.run(membreId, propositionId, valeur);
   res.json({ membre_id: membreId, proposition_id: propositionId, valeur });
 });
