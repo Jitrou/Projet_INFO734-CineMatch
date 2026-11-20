@@ -9,7 +9,17 @@ export class ErreurTmdb extends Error {
   }
 }
 
-export async function demanderTmdb(chemin: string, params: Record<string, string> = {}) {
+type FilmTmdb = {
+  id: number;
+  title: string;
+  release_date?: string;
+  poster_path: string | null;
+  overview?: string;
+  runtime?: number | null;
+  genres?: { name: string }[];
+};
+
+export async function demanderTmdb<T>(chemin: string, params: Record<string, string> = {}): Promise<T> {
   const url = new URL(BASE + chemin);
   url.searchParams.set('language', 'fr-FR');
   for (const [cle, valeur] of Object.entries(params)) url.searchParams.set(cle, valeur);
@@ -27,7 +37,7 @@ export async function demanderTmdb(chemin: string, params: Record<string, string
     console.error('TMDB a refusé :', reponse.status, await reponse.text());
     throw new ErreurTmdb(502, 'TMDB a refusé la demande.');
   }
-  return reponse.json();
+  return (await reponse.json()) as T;
 }
 
 export function adresseAffiche(chemin: string | null): string | null {
@@ -35,14 +45,14 @@ export function adresseAffiche(chemin: string | null): string | null {
 }
 
 export async function lireFilm(id: number) {
-  const f = await demanderTmdb(`/movie/${id}`);
+  const f = await demanderTmdb<FilmTmdb>(`/movie/${id}`);
   return {
-    id: f.id as number,
-    titre: f.title as string,
+    id: f.id,
+    titre: f.title,
     annee: f.release_date ? Number(f.release_date.slice(0, 4)) : null,
     affiche: adresseAffiche(f.poster_path),
-    resume: (f.overview as string) || '',
-    duree: (f.runtime as number) || null,
-    genres: (f.genres ?? []).map((g: { name: string }) => g.name),
+    resume: f.overview || '',
+    duree: f.runtime || null,
+    genres: (f.genres ?? []).map((g) => g.name),
   };
 }
