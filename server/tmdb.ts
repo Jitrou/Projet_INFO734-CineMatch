@@ -1,8 +1,6 @@
-// Tout ce qui parle à TMDB est ici. Le jeton ne quitte jamais le serveur.
 const BASE = 'https://api.themoviedb.org/3';
 const IMAGES = 'https://image.tmdb.org/t/p/w500';
 
-// Une erreur venue de TMDB, avec le statut que notre serveur renvoie à la page.
 export class ErreurTmdb extends Error {
   statut: number;
   constructor(statut: number, message: string) {
@@ -11,7 +9,6 @@ export class ErreurTmdb extends Error {
   }
 }
 
-// Demande une adresse à TMDB (en français) et renvoie sa réponse JSON.
 export async function demanderTmdb(chemin: string, params: Record<string, string> = {}) {
   const url = new URL(BASE + chemin);
   url.searchParams.set('language', 'fr-FR');
@@ -33,12 +30,10 @@ export async function demanderTmdb(chemin: string, params: Record<string, string
   return reponse.json();
 }
 
-// Complète l'adresse d'une affiche ; null si le film n'en a pas.
 export function adresseAffiche(chemin: string | null): string | null {
   return chemin ? IMAGES + chemin : null;
 }
 
-// Le détail d'un film, réduit aux champs dont la page a besoin.
 export async function lireFilm(id: number) {
   const f = await demanderTmdb(`/movie/${id}`);
   return {

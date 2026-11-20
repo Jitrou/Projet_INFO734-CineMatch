@@ -13,7 +13,6 @@ img {
   max-width: 100%;
 }
 
-/* En-tête : le nom à gauche, le menu à droite ; passe à la ligne sur un petit écran. */
 .entete {
   display: flex;
   flex-wrap: wrap;
@@ -44,7 +43,6 @@ img {
   border-bottom: 2px solid transparent;
 }
 
-/* NavLink ajoute la classe « active » au lien de la page affichée. */
 .menu a.active {
   border-bottom-color: #01b4e4;
 }

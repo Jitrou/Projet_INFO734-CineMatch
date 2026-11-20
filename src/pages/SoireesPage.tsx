@@ -1,4 +1,3 @@
-// La liste des soirées et le formulaire de création, à l'adresse /soirees (ticket #10).
 export function SoireesPage() {
   return (
     <section>

@@ -6,7 +6,6 @@ export const soirees = Router();
 
 type SoireeValide = { nom: string; date: string; membres: string[] };
 
-// Renvoie la soirée nettoyée, ou un message d'erreur (texte) qui dit quoi corriger.
 function verifierSoiree(body: unknown): SoireeValide | string {
   const b = (body ?? {}) as Record<string, unknown>;
 
@@ -28,13 +27,11 @@ function verifierSoiree(body: unknown): SoireeValide | string {
   return { nom, date, membres };
 }
 
-// Vraie seulement si la date existe vraiment au calendrier.
 function dateExiste(texte: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(texte)) return false;
   const d = new Date(texte + 'T00:00:00Z');
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === texte;
 }
-// POST /api/soirees : crée une soirée et ses membres, ensemble.
 soirees.post('/', (req, res) => {
   const resultat = verifierSoiree(req.body);
   if (typeof resultat === 'string') {
@@ -63,10 +60,8 @@ soirees.post('/', (req, res) => {
 
   res.status(201).json(soiree);
 });
-// Les membres d'une soirée, dans l'ordre où ils ont été ajoutés.
 const lireMembres = db.prepare('SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id');
 
-// Qui a voté quoi sur une proposition.
 const lireVotes = db.prepare(
   `SELECT v.membre_id, m.prenom, v.valeur
    FROM votes v JOIN membres m ON m.id = v.membre_id
@@ -74,7 +69,6 @@ const lireVotes = db.prepare(
    ORDER BY m.id`,
 );
 
-// GET /api/soirees : toutes les soirées, la plus proche d'aujourd'hui en premier.
 soirees.get('/', (_req, res) => {
   const lignes = db
     .prepare(
@@ -85,7 +79,6 @@ soirees.get('/', (_req, res) => {
   res.json(liste);
 });
 
-// GET /api/soirees/:id : une soirée, ses membres et ses films proposés.
 soirees.get('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -99,8 +92,6 @@ soirees.get('/:id', (req, res) => {
     return;
   }
 
-  // Le classement : oui = +1, non = -1, vu = 0, calculé par la base à partir des votes.
-  // Égalité : le plus de « oui » d'abord, puis le film proposé le plus tôt.
   const classement = db
     .prepare(
       `SELECT p.id, p.membre_id, p.tmdb_id, p.titre, p.annee, p.affiche,
@@ -119,7 +110,6 @@ soirees.get('/:id', (req, res) => {
   res.json({ ...soiree, membres: lireMembres.all(id), propositions });
 });
 
-// Un entier strictement positif, ou null si la valeur n'en est pas un.
 function entierPositif(valeur: unknown): number | null {
   if (typeof valeur !== 'number' && typeof valeur !== 'string') return null;
   const n = Number(valeur);
@@ -130,7 +120,6 @@ const soireeExiste = db.prepare('SELECT 1 FROM soirees WHERE id = ?');
 const membreDeLaSoiree = db.prepare('SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?');
 const dejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND tmdb_id = ?');
 
-// POST /api/soirees/:id/propositions { membreId, tmdbId } : proposer un film.
 soirees.post('/:id/propositions', async (req, res) => {
   const soireeId = entierPositif(req.params.id);
   const membreId = entierPositif(req.body?.membreId);
@@ -172,7 +161,6 @@ soirees.post('/:id/propositions', async (req, res) => {
     )
     .run(soireeId, membreId, tmdbId, film.titre, film.annee, film.affiche);
 
-  // Proposé par quelqu'un d'autre pendant qu'on attendait TMDB.
   if (resultat.changes === 0) {
     res.status(409).json({ error: 'Ce film est déjà proposé.' });
     return;
@@ -188,7 +176,6 @@ soirees.post('/:id/propositions', async (req, res) => {
   });
 });
 
-// DELETE /api/soirees/:id/propositions/:propositionId { membreId } : retirer sa proposition.
 soirees.delete('/:id/propositions/:propositionId', (req, res) => {
   const soireeId = entierPositif(req.params.id);
   const propositionId = entierPositif(req.params.propositionId);
@@ -210,13 +197,11 @@ soirees.delete('/:id/propositions/:propositionId', (req, res) => {
     return;
   }
 
-  // Les votes de cette proposition partent avec elle (ON DELETE CASCADE).
   db.prepare('DELETE FROM propositions WHERE id = ?').run(propositionId);
   res.status(204).end();
 });
 const VALEURS_DE_VOTE = ['oui', 'non', 'vu'];
 
-// PUT /api/soirees/:id/propositions/:propositionId/vote { membreId, valeur } : voter.
 soirees.put('/:id/propositions/:propositionId/vote', (req, res) => {
   const soireeId = entierPositif(req.params.id);
   const propositionId = entierPositif(req.params.propositionId);
@@ -246,7 +231,6 @@ soirees.put('/:id/propositions/:propositionId/vote', (req, res) => {
     return;
   }
 
-  // Un vote par membre et par film : s'il existe déjà, on remplace sa valeur.
   db.prepare(
     `INSERT INTO votes (membre_id, proposition_id, valeur) VALUES (?, ?, ?)
      ON CONFLICT (membre_id, proposition_id) DO UPDATE SET valeur = excluded.valeur`,

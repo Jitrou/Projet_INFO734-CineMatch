@@ -6,7 +6,6 @@ import { RecherchePage } from './pages/RecherchePage';
 import { SoireePage } from './pages/SoireePage';
 import { SoireesPage } from './pages/SoireesPage';
 
-// Chaque adresse affiche sa page, à l'intérieur du cadre commun (Layout).
 export function App() {
   return (
     <BrowserRouter>

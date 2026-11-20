@@ -1,4 +1,3 @@
-// Page d'accueil : la recherche de films (ticket #6).
 export function RecherchePage() {
   return (
     <section>
