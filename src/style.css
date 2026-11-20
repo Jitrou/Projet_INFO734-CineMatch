@@ -67,6 +67,85 @@ main {
   width: 120px;
 }
 
+.formulaire {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  margin-bottom: 32px;
+}
+
+.formulaire h2 {
+  margin: 0;
+}
+
+.formulaire label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.formulaire fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.formulaire legend {
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.formulaire input {
+  padding: 8px 10px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.formulaire button {
+  justify-self: start;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #0d253f;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.formulaire button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.erreur {
+  margin: 0;
+  color: #b00020;
+}
+
+.soirees {
+  padding-left: 20px;
+}
+
+.soirees li {
+  margin-bottom: 8px;
+}
+
+.soirees a {
+  font-weight: 700;
+  color: #0d253f;
+}
+
+.membres {
+  font-size: 0.85rem;
+  color: #666;
+}
+
 .grille-films {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
@@ -114,10 +193,6 @@ main {
 .carte-film-contenu p {
   margin: 4px 0 0;
   color: #666;
-}
-
-.message-erreur {
-  color: #b00020;
 }
 
 .recherche-films {
