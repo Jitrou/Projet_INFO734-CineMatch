@@ -9,10 +9,18 @@ const port = Number(process.env.PORT ?? 3000);
 
 app.use(express.json());
 
-const invalidJson: ErrorRequestHandler = (_err, _req, res, _next) => {
-  res.status(400).json({ error: "Le contenu envoyé n'est pas du JSON valide." });
+const erreurCorps: ErrorRequestHandler = (err, _req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    res.status(400).json({ error: "Le contenu envoyé n'est pas du JSON valide." });
+    return;
+  }
+  if (Number.isInteger(err.status) && err.status >= 400 && err.status < 500) {
+    res.status(err.status).json({ error: "Le contenu envoyé n'a pas pu être lu." });
+    return;
+  }
+  next(err);
 };
-app.use(invalidJson);
+app.use(erreurCorps);
 
 app.get('/api/sante', (_req, res) => {
   res.json({ jetonTmdb: process.env.TMDB_TOKEN ? 'présent' : 'absent' });
