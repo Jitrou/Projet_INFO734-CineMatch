@@ -7,8 +7,11 @@ export const soirees = Router();
 
 const insererSoiree = db.prepare('INSERT INTO soirees (nom, date) VALUES (?, ?)');
 const insererMembre = db.prepare('INSERT INTO membres (soiree_id, prenom) VALUES (?, ?)');
-const listerSoirees = db.prepare(
-  "SELECT id, nom, date FROM soirees ORDER BY ABS(julianday(date) - julianday('now')), id",
+const listerAVenir = db.prepare(
+  "SELECT id, nom, date FROM soirees WHERE date >= date('now', 'localtime') ORDER BY date, id",
+);
+const listerPassees = db.prepare(
+  "SELECT id, nom, date FROM soirees WHERE date < date('now', 'localtime') ORDER BY date DESC, id DESC",
 );
 const lireSoiree = db.prepare('SELECT id, nom, date FROM soirees WHERE id = ?');
 const lireMembres = db.prepare('SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id');
@@ -100,9 +103,12 @@ soirees.post('/', (req, res) => {
   res.status(201).json(soiree);
 });
 
+function avecMembres(requete: typeof listerAVenir) {
+  return requete.all().map((s) => ({ ...s, membres: lireMembres.all(s.id) }));
+}
+
 soirees.get('/', (_req, res) => {
-  const liste = listerSoirees.all().map((s) => ({ ...s, membres: lireMembres.all(s.id) }));
-  res.json(liste);
+  res.json({ aVenir: avecMembres(listerAVenir), passees: avecMembres(listerPassees) });
 });
 
 soirees.get('/:id', (req, res) => {
