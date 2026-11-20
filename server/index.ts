@@ -3,6 +3,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import './db.ts';
 import { soirees } from './soirees.ts';
 import { films } from './films.ts';
+import { recherche } from './recherche.ts';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
@@ -22,6 +23,7 @@ app.get('/api/sante', (_req, res) => {
 // Les routes des soirées, rangées dans server/soirees.ts.
 app.use('/api/soirees', soirees);
 app.use('/api/films', films);
+app.use('/api/recherche', recherche);
 
 // Toute autre adresse /api : 404 en JSON.
 app.use('/api', (_req, res) => {

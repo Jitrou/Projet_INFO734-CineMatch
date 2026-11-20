@@ -12,7 +12,7 @@ export class ErreurTmdb extends Error {
 }
 
 // Demande une adresse à TMDB (en français) et renvoie sa réponse JSON.
-export async function demanderTmdb(chemin: string, params: Record<string, string> = {}) {
+export async function demanderTmdb(chemin: string, params: Record<string, string> = {}): Promise<any> {
   const url = new URL(BASE + chemin);
   url.searchParams.set('language', 'fr-FR');
   for (const [cle, valeur] of Object.entries(params)) url.searchParams.set(cle, valeur);
@@ -50,4 +50,27 @@ export async function lireFilm(id: number) {
     duree: (f.runtime as number) || null,
     genres: (f.genres ?? []).map((g: { name: string }) => g.name),
   };
+}
+
+// Réduit une liste TMDB aux champs utiles à l'affichage des cartes.
+function reduireFilm(f: any) {
+  const annee = typeof f.release_date === 'string' && /^\d{4}/.test(f.release_date)
+    ? Number(f.release_date.slice(0, 4))
+    : null;
+  return {
+    id: f.id as number,
+    titre: f.title as string,
+    annee,
+    affiche: typeof f.poster_path === 'string' ? adresseAffiche(f.poster_path) : null,
+  };
+}
+
+export async function lireFilmsPopulaires(page = 1) {
+  const reponse = await demanderTmdb('/movie/popular', { page: String(page) });
+  return (reponse.results ?? []).map(reduireFilm);
+}
+
+export async function rechercherFilms(titre: string) {
+  const reponse = await demanderTmdb('/search/movie', { query: titre });
+  return (reponse.results ?? []).map(reduireFilm);
 }
