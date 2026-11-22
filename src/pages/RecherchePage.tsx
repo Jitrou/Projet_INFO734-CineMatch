@@ -29,10 +29,6 @@ export function RecherchePage() {
 
   function lancerRecherche(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (titre.trim() === '') {
-      setErreur('Saisissez un titre de film.');
-      return;
-    }
     afficher(rechercherFilms(titre.trim()));
   }
 
