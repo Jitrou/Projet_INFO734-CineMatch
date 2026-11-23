@@ -664,6 +664,7 @@ main {
 
 .page-soiree {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
@@ -802,6 +803,7 @@ main {
 
 .proposer-film {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 20px;
   border: 3px solid var(--velours);
