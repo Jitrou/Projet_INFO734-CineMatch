@@ -34,7 +34,7 @@ export function RecherchePage() {
 
   return (
     <section>
-      <h1>Rechercher un film</h1>
+      <h1>On regarde quoi ce soir ?</h1>
       <form className="recherche-films" onSubmit={lancerRecherche}>
         <label htmlFor="titre-film">Titre du film</label>
         <div>
@@ -43,9 +43,11 @@ export function RecherchePage() {
             type="search"
             value={titre}
             onChange={(event) => setTitre(event.target.value)}
-            placeholder="Rechercher un film..."
+            placeholder="Dune, Alien, Amélie..."
           />
-          <button type="submit">Chercher</button>
+          <button type="submit" className="bouton">
+            Chercher
+          </button>
         </div>
       </form>
 
@@ -62,10 +64,8 @@ export function RecherchePage() {
               ) : (
                 <div className="sans-affiche">Pas d'affiche</div>
               )}
-              <div className="carte-film-contenu">
-                <h2>{film.titre}</h2>
-                {film.annee && <p>{film.annee}</p>}
-              </div>
+              <h2>{film.titre}</h2>
+              {film.annee && <p>{film.annee}</p>}
             </Link>
           ))}
         </div>
