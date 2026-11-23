@@ -4,17 +4,12 @@ import {
   lireSoiree,
   proposerFilm,
   voterPourFilm,
+  VALEURS_VOTE,
   type DetailSoiree,
+  type ValeurVote,
 } from '../api/soirees';
+import { formaterDate } from '../dates';
 import { lireFilmsPopulaires, rechercherFilms, type FilmAccueil } from '../api/films';
-
-const formatDate = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
 
 function cleMembre(id: string) {
   return `cinematch:soiree:${id}:membre`;
@@ -104,7 +99,7 @@ export function SoireePage() {
     }
   }
 
-  async function voter(propositionId: number, valeur: 'oui' | 'non' | 'vu') {
+  async function voter(propositionId: number, valeur: ValeurVote) {
     if (membreId === null) return;
     setActionEnCours(`vote:${propositionId}:${valeur}`);
     setErreurAction('');
@@ -127,7 +122,7 @@ export function SoireePage() {
           <header className="entete-soiree">
             <div>
               <h1>{soiree.nom}</h1>
-              <p className="date-soiree">{formatDate.format(new Date(soiree.date))}</p>
+              <p className="date-soiree">{formaterDate(soiree.date)}</p>
             </div>
             {membreId && !choisir && (
               <button type="button" className="bouton-changement" onClick={() => setChoisir(true)}>
@@ -144,6 +139,7 @@ export function SoireePage() {
                   <button
                     type="button"
                     className={membre.id === membreId ? 'membre choisi' : 'membre'}
+                    aria-pressed={membre.id === membreId}
                     key={membre.id}
                     onClick={() => choisirMembre(membre.id)}
                   >
@@ -241,7 +237,7 @@ export function SoireePage() {
                       </p>
                       {!choisir && membreId && (
                         <div className="choix-vote" aria-label={`Vote pour ${proposition.titre}`}>
-                          {(['oui', 'non', 'vu'] as const).map((valeur) => {
+                          {VALEURS_VOTE.map((valeur) => {
                             const voteActuel = proposition.votes.find(
                               (vote) => vote.membre_id === membreId,
                             )?.valeur;
@@ -250,6 +246,7 @@ export function SoireePage() {
                               <button
                                 type="button"
                                 className={voteActuel === valeur ? 'vote actif' : 'vote'}
+                                aria-pressed={voteActuel === valeur}
                                 key={valeur}
                                 onClick={() => voter(proposition.id, valeur)}
                                 disabled={actionEnCours === cleAction}

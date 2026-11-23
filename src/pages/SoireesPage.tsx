@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { FormulaireSoiree } from '../components/FormulaireSoiree';
+import { formaterDate } from '../dates';
 import { listerSoirees, type ListeSoirees, type Soiree } from '../api/soirees';
-
-const formatDate = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
 
 export function SoireesPage() {
   const [soirees, setSoirees] = useState<ListeSoirees | null>(null);
@@ -74,7 +67,7 @@ function Groupe({ titre, soirees, nouvelle, passees = false }: ProprietesGroupe)
           <li key={s.id} className={s.id === nouvelle ? 'ticket imprime' : 'ticket'}>
             <div className="ticket-corps">
               <Link to={`/soirees/${s.id}`}>{s.nom}</Link>
-              <p>{formatDate.format(new Date(s.date))}</p>
+              <p>{formaterDate(s.date)}</p>
               <p className="ticket-membres">{s.membres.map((m) => m.prenom).join(', ')}</p>
             </div>
             <div className="ticket-talon">

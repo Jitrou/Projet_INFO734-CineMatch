@@ -3,7 +3,9 @@ import { demander } from './client';
 export type Membre = { id: number; prenom: string };
 export type Soiree = { id: number; nom: string; date: string; membres: Membre[] };
 export type ListeSoirees = { aVenir: Soiree[]; passees: Soiree[] };
-export type Vote = { membre_id: number; prenom: string; valeur: 'oui' | 'non' | 'vu' };
+export type ValeurVote = 'oui' | 'non' | 'vu';
+export const VALEURS_VOTE: ValeurVote[] = ['oui', 'non', 'vu'];
+export type Vote = { membre_id: number; prenom: string; valeur: ValeurVote };
 export type Proposition = {
   id: number;
   membre_id: number;
@@ -37,7 +39,7 @@ export function voterPourFilm(
   id: number | string,
   propositionId: number,
   membreId: number,
-  valeur: 'oui' | 'non' | 'vu',
+  valeur: ValeurVote,
 ) {
   return demander<unknown>(`/soirees/${id}/propositions/${propositionId}/vote`, 'PUT', {
     membreId,
