@@ -1,5 +1,5 @@
 const BASE = 'https://api.themoviedb.org/3';
-const IMAGES = 'https://image.tmdb.org/t/p/w500';
+const IMAGES = 'https://image.tmdb.org/t/p/';
 
 export class ErreurTmdb extends Error {
   statut: number;
@@ -14,6 +14,7 @@ type FilmTmdb = {
   title: string;
   release_date?: string;
   poster_path: string | null;
+  backdrop_path?: string | null;
   overview?: string;
   runtime?: number | null;
   genres?: { name: string }[];
@@ -40,8 +41,8 @@ export async function demanderTmdb<T>(chemin: string, params: Record<string, str
   return (await reponse.json()) as T;
 }
 
-export function adresseAffiche(chemin: string | null): string | null {
-  return chemin ? IMAGES + chemin : null;
+export function adresseImage(chemin: string | null | undefined, taille = 'w500'): string | null {
+  return chemin ? IMAGES + taille + chemin : null;
 }
 
 function reduireFilm(f: FilmTmdb) {
@@ -49,7 +50,7 @@ function reduireFilm(f: FilmTmdb) {
     id: f.id,
     titre: f.title,
     annee: f.release_date ? Number(f.release_date.slice(0, 4)) : null,
-    affiche: adresseAffiche(f.poster_path),
+    affiche: adresseImage(f.poster_path),
   };
 }
 
@@ -57,6 +58,7 @@ export async function lireFilm(id: number) {
   const f = await demanderTmdb<FilmTmdb>(`/movie/${id}`);
   return {
     ...reduireFilm(f),
+    banniere: adresseImage(f.backdrop_path, 'w1280'),
     resume: f.overview || '',
     duree: f.runtime || null,
     genres: (f.genres ?? []).map((g) => g.name),
