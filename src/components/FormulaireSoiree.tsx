@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { creerSoiree } from '../api/soirees';
+import { creerSoiree, type Soiree } from '../api/soirees';
 
 const PRENOMS_VIDES = ['', '', '', ''];
 
-export function FormulaireSoiree({ onCreee }: { onCreee: () => void }) {
+export function FormulaireSoiree({ onCreee }: { onCreee: (soiree: Soiree) => void }) {
   const [nom, setNom] = useState('');
   const [date, setDate] = useState('');
   const [prenoms, setPrenoms] = useState(PRENOMS_VIDES);
@@ -15,11 +15,11 @@ export function FormulaireSoiree({ onCreee }: { onCreee: () => void }) {
     setEnvoi(true);
     setErreur('');
     try {
-      await creerSoiree(nom, date, prenoms.filter((p) => p.trim() !== ''));
+      const soiree = await creerSoiree(nom, date, prenoms.filter((p) => p.trim() !== ''));
       setNom('');
       setDate('');
       setPrenoms(PRENOMS_VIDES);
-      onCreee();
+      onCreee(soiree);
     } catch (err) {
       setErreur((err as Error).message);
     } finally {
@@ -28,7 +28,7 @@ export function FormulaireSoiree({ onCreee }: { onCreee: () => void }) {
   }
 
   return (
-    <form className="formulaire" onSubmit={envoyer}>
+    <form className="guichet" onSubmit={envoyer}>
       <h2>Créer une soirée</h2>
       <label>
         Nom de la soirée
@@ -50,7 +50,7 @@ export function FormulaireSoiree({ onCreee }: { onCreee: () => void }) {
         ))}
       </fieldset>
       {erreur && <p className="erreur">{erreur}</p>}
-      <button type="submit" disabled={envoi}>
+      <button type="submit" className="bouton" disabled={envoi}>
         {envoi ? 'Création...' : 'Créer la soirée'}
       </button>
     </form>

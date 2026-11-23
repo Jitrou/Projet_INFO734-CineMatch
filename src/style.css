@@ -202,78 +202,178 @@ main {
   }
 }
 
-.formulaire {
+.page-soirees {
   display: grid;
-  gap: 12px;
-  max-width: 560px;
-  margin-bottom: 32px;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: start;
 }
 
-.formulaire h2 {
-  margin: 0;
+.page-soirees h2 {
+  margin: 0 0 16px;
 }
 
-.formulaire label {
+.guichet {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 52px 22px 24px;
+  border: 3px solid var(--velours);
+  border-radius: 16px;
+  background: var(--papier);
+  overflow: hidden;
+}
+
+.guichet::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 32px;
+  background: repeating-linear-gradient(90deg, var(--cerise) 0 24px, var(--papier) 24px 48px);
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% 20px no-repeat,
+    radial-gradient(circle 12px at 12px 20px, #000 98%, transparent) 0 0 / 24px 32px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% 20px no-repeat,
+    radial-gradient(circle 12px at 12px 20px, #000 98%, transparent) 0 0 / 24px 32px repeat-x;
+}
+
+.guichet label,
+.guichet legend {
   display: grid;
   gap: 4px;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 800;
 }
 
-.formulaire fieldset {
+.guichet legend {
+  margin-bottom: 6px;
+}
+
+.guichet fieldset {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.formulaire legend {
-  margin-bottom: 4px;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.formulaire input {
-  padding: 8px 10px;
-  border: 1px solid #bbb;
-  border-radius: 6px;
+.guichet input {
+  padding: 9px 12px;
+  border: 2px solid var(--velours);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--velours);
   font: inherit;
+  font-weight: 400;
 }
 
-.formulaire button {
+.guichet .bouton {
   justify-self: start;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 6px;
-  background: #0d253f;
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
+  margin-top: 4px;
 }
 
-.formulaire button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+.tickets {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+  filter: drop-shadow(0 5px 0 rgb(43 10 20 / 22%));
 }
 
-.soirees {
-  padding-left: 20px;
+.ticket {
+  --talon: 92px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--talon);
+  background: var(--papier);
+  border-radius: 10px;
+  -webkit-mask:
+    radial-gradient(circle 11px at calc(100% - var(--talon)) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 11px at calc(100% - var(--talon)) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle 11px at calc(100% - var(--talon)) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 11px at calc(100% - var(--talon)) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  transition: transform 0.2s ease-out;
 }
 
-.soirees li {
-  margin-bottom: 8px;
+.ticket:hover,
+.ticket:focus-within {
+  transform: translateY(-3px) rotate(-0.6deg);
 }
 
-.soirees a {
-  font-weight: 700;
-  color: #0d253f;
+.ticket-corps {
+  padding: 16px 20px;
 }
 
-.membres {
-  font-size: 0.85rem;
-  color: #666;
+.ticket-corps a {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ticket-corps a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.ticket-corps p {
+  margin: 2px 0 0;
+}
+
+.ticket-membres {
+  color: var(--velours-doux);
+}
+
+.ticket-talon {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  border-left: 3px dashed rgb(43 10 20 / 35%);
+  font-weight: 800;
+  color: var(--velours-doux);
+}
+
+.ticket-talon strong {
+  font-family: var(--titre);
+  font-size: 1.9rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--cerise);
+}
+
+.passees .ticket {
+  filter: grayscale(0.7);
+  opacity: 0.75;
+}
+
+.imprime {
+  animation: imprimer 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes imprimer {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-28px);
+  }
+}
+
+.vide {
+  margin: 0;
+  padding: 28px;
+  border: 3px dashed var(--velours-doux);
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .page-soirees {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .recherche-films {

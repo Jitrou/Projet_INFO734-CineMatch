@@ -14,6 +14,7 @@ const formatDate = new Intl.DateTimeFormat('fr-FR', {
 export function SoireesPage() {
   const [soirees, setSoirees] = useState<ListeSoirees | null>(null);
   const [erreur, setErreur] = useState('');
+  const [nouvelle, setNouvelle] = useState<number | null>(null);
 
   const charger = useCallback(() => {
     listerSoirees().then(
@@ -30,34 +31,55 @@ export function SoireesPage() {
   return (
     <section>
       <h1>Les soirées</h1>
-      <FormulaireSoiree onCreee={charger} />
-      <Liste soirees={soirees} erreur={erreur} />
+      <div className="page-soirees">
+        <FormulaireSoiree
+          onCreee={(soiree) => {
+            setNouvelle(soiree.id);
+            charger();
+          }}
+        />
+        <div>
+          <Liste soirees={soirees} erreur={erreur} nouvelle={nouvelle} />
+        </div>
+      </div>
     </section>
   );
 }
 
-function Liste({ soirees, erreur }: { soirees: ListeSoirees | null; erreur: string }) {
+type ProprietesListe = { soirees: ListeSoirees | null; erreur: string; nouvelle: number | null };
+
+function Liste({ soirees, erreur, nouvelle }: ProprietesListe) {
   if (erreur) return <p className="erreur">{erreur}</p>;
   if (!soirees) return <p>Chargement des soirées...</p>;
-  if (soirees.aVenir.length === 0 && soirees.passees.length === 0) return <p>Aucune soirée</p>;
+  if (soirees.aVenir.length === 0 && soirees.passees.length === 0) {
+    return <p className="vide">Aucune soirée</p>;
+  }
   return (
     <>
-      <Groupe titre="À venir" soirees={soirees.aVenir} />
-      <Groupe titre="Passées" soirees={soirees.passees} />
+      <Groupe titre="À venir" soirees={soirees.aVenir} nouvelle={nouvelle} />
+      <Groupe titre="Passées" soirees={soirees.passees} nouvelle={nouvelle} passees />
     </>
   );
 }
 
-function Groupe({ titre, soirees }: { titre: string; soirees: Soiree[] }) {
+type ProprietesGroupe = { titre: string; soirees: Soiree[]; nouvelle: number | null; passees?: boolean };
+
+function Groupe({ titre, soirees, nouvelle, passees = false }: ProprietesGroupe) {
   if (soirees.length === 0) return null;
   return (
     <>
       <h2>{titre}</h2>
-      <ul className="soirees">
+      <ul className={passees ? 'tickets passees' : 'tickets'}>
         {soirees.map((s) => (
-          <li key={s.id}>
-            <Link to={`/soirees/${s.id}`}>{s.nom}</Link> · {formatDate.format(new Date(s.date))}
-            <div className="membres">{s.membres.map((m) => m.prenom).join(', ')}</div>
+          <li key={s.id} className={s.id === nouvelle ? 'ticket imprime' : 'ticket'}>
+            <div className="ticket-corps">
+              <Link to={`/soirees/${s.id}`}>{s.nom}</Link>
+              <p>{formatDate.format(new Date(s.date))}</p>
+              <p className="ticket-membres">{s.membres.map((m) => m.prenom).join(', ')}</p>
+            </div>
+            <div className="ticket-talon">
+              N°<strong>{s.id}</strong>
+            </div>
           </li>
         ))}
       </ul>
