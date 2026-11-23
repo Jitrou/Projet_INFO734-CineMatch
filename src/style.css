@@ -661,3 +661,252 @@ main {
     max-width: 200px;
   }
 }
+
+.page-soiree {
+  display: grid;
+  gap: 24px;
+}
+
+.entete-soiree {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.entete-soiree h1 {
+  margin-bottom: 8px;
+}
+
+.date-soiree {
+  margin: 0;
+  font-weight: 700;
+  color: var(--velours-doux);
+}
+
+.bouton-changement {
+  padding: 8px 14px;
+  border: 2px solid var(--velours);
+  border-radius: 999px;
+  background: var(--papier);
+  color: var(--velours);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.identite-soiree {
+  padding: 20px;
+  border: 3px solid var(--velours);
+  border-radius: 16px;
+  background: var(--papier);
+}
+
+.identite-soiree h2 {
+  margin: 0 0 12px;
+}
+
+.choix-membres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.membre {
+  min-width: 92px;
+  padding: 10px 16px;
+  border: 2px solid var(--velours);
+  border-radius: 999px;
+  background: var(--ampoule);
+  color: var(--velours);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.membre.choisi {
+  background: var(--cerise);
+  color: var(--papier);
+}
+
+.identite-active {
+  margin: 0;
+}
+
+.liste-membres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liste-membres li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--papier);
+  font-weight: 700;
+}
+
+.liste-propositions {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proposition {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--papier);
+}
+
+.proposition img,
+.sans-affiche-proposition {
+  width: 72px;
+  height: 108px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.sans-affiche-proposition {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--velours-doux);
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+.proposition-contenu h3,
+.proposition-contenu p {
+  margin: 0;
+}
+
+.proposition-contenu h3 a {
+  color: inherit;
+}
+
+.proposition-contenu p {
+  color: var(--velours-doux);
+}
+
+.score-proposition strong {
+  color: var(--cerise);
+}
+
+.proposer-film {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 3px solid var(--velours);
+  border-radius: 16px;
+  background: var(--papier);
+}
+
+.proposer-film h2 {
+  margin: 0;
+}
+
+.recherche-proposition label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.recherche-proposition div {
+  display: flex;
+  gap: 10px;
+}
+
+.recherche-proposition input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--velours);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--velours);
+  font: inherit;
+}
+
+.resultats-proposition {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resultats-proposition li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border: 2px solid rgb(43 10 20 / 20%);
+  border-radius: 8px;
+}
+
+.resultats-proposition img,
+.resultats-proposition .sans-affiche {
+  width: 52px;
+  height: 78px;
+  border-radius: 5px;
+  box-shadow: none;
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+.resultats-proposition h3,
+.resultats-proposition p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.choix-vote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.vote {
+  padding: 5px 10px;
+  border: 2px solid var(--velours);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--velours);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vote.actif {
+  background: var(--cerise);
+  color: var(--papier);
+}
+
+@media (max-width: 640px) {
+  .entete-soiree {
+    flex-direction: column;
+  }
+
+  .recherche-proposition div,
+  .resultats-proposition li {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .recherche-proposition div {
+    display: grid;
+  }
+
+  .resultats-proposition li .bouton {
+    grid-column: 1 / -1;
+  }
+}
