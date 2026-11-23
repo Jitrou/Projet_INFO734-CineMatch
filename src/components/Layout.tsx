@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { NavLink, Outlet } from 'react-router';
+import { PotPopcorn } from './PotPopcorn';
 
 const AMPOULES = Array.from({ length: 36 }, (_, i) => i);
 const GRAINS = [
@@ -27,7 +28,8 @@ export function Layout() {
         <Ampoules />
         <div className="fronton-contenu">
           <NavLink to="/" className="marque">
-            CinéMatch
+            <PotPopcorn />
+            <span className="marque-nom">CinéMatch</span>
             <span className="grains" aria-hidden="true">
               {GRAINS.map((g, i) => (
                 <span
