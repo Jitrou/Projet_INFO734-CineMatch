@@ -1,70 +1,205 @@
+:root {
+  --beurre: #ffd23f;
+  --velours: #2b0a14;
+  --cerise: #d7263d;
+  --papier: #fff6dd;
+  --ampoule: #fff3b0;
+  --velours-doux: rgb(43 10 20 / 72%);
+  --titre: 'Bungee', 'Arial Black', sans-serif;
+  --marge: 20px;
+  color-scheme: light;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: #1a1a1a;
-  background: #fff;
+  overflow-x: clip;
+  font-family: 'Figtree', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--velours);
+  background: var(--beurre);
 }
 
 img {
   max-width: 100%;
 }
 
-.entete {
+h1,
+h2 {
+  font-family: var(--titre);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+h1 {
+  margin: 8px 0 24px;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cerise);
+  outline-offset: 3px;
+}
+
+.fronton {
+  background: var(--velours);
+  color: var(--papier);
+}
+
+.ampoules {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 10px;
+}
+
+.ampoules span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ampoule);
+  box-shadow: 0 0 6px 1px rgb(255 210 63 / 80%);
+  animation: allumer 0.3s calc(var(--i) * 30ms) both;
+}
+
+@keyframes allumer {
+  from {
+    background: #5c3a2e;
+    box-shadow: none;
+  }
+}
+
+.fronton-contenu {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 24px;
-  padding: 12px 16px;
-  background: #0d253f;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 6px var(--marge);
 }
 
-.entete a {
-  color: #fff;
+.fronton a {
+  color: inherit;
   text-decoration: none;
 }
 
-.marque {
-  font-size: 1.3rem;
-  font-weight: 700;
+.fronton .marque {
+  position: relative;
+  font-family: var(--titre);
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  color: var(--ampoule);
+  text-shadow:
+    0 0 6px rgb(255 243 176 / 70%),
+    0 0 20px rgb(255 210 63 / 45%);
+}
+
+.grains span {
+  position: absolute;
+  top: 30%;
+  left: 45%;
+  width: 15px;
+  height: 13px;
+  background:
+    radial-gradient(circle at 30% 35%, #fff 0 34%, transparent 36%),
+    radial-gradient(circle at 70% 38%, var(--papier) 0 38%, transparent 40%),
+    radial-gradient(circle at 50% 72%, #ffe7a0 0 40%, transparent 42%);
+  opacity: 0;
+  pointer-events: none;
+  animation: sauter 1.1s calc(1.2s + var(--i) * 90ms) ease-out both;
+}
+
+@keyframes sauter {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  15% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(var(--x), calc(-1 * var(--h))) rotate(calc(var(--r) / 2)) scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.5), 46px) rotate(var(--r)) scale(1);
+  }
 }
 
 .menu {
   display: flex;
-  gap: 16px;
+  gap: 20px;
+  font-weight: 800;
 }
 
 .menu a {
   padding: 4px 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 3px solid transparent;
 }
 
+.menu a:hover,
 .menu a.active {
-  border-bottom-color: #01b4e4;
+  color: var(--ampoule);
+  border-bottom-color: var(--beurre);
+}
+
+.fronton :focus-visible {
+  outline-color: var(--ampoule);
+}
+
+.seau {
+  height: 18px;
+  background: repeating-linear-gradient(90deg, var(--cerise) 0 24px, var(--papier) 24px 48px);
+  box-shadow: inset 0 -3px 0 rgb(43 10 20 / 25%);
 }
 
 main {
-  max-width: 960px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 16px;
+  padding: var(--marge);
 }
 
 .pied {
-  max-width: 960px;
-  margin: 32px auto 0;
-  padding: 16px;
-  border-top: 1px solid #ddd;
+  max-width: 1080px;
+  margin: 48px auto 0;
+  padding: 20px var(--marge) 32px;
+  border-top: 2px solid rgb(43 10 20 / 20%);
   font-size: 0.85rem;
-  color: #666;
+  color: var(--velours-doux);
 }
 
 .logo-tmdb {
   width: 120px;
+}
+
+.erreur {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 5px solid var(--cerise);
+  border-radius: 4px;
+  background: var(--papier);
+  color: var(--velours);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 .formulaire {
@@ -121,11 +256,6 @@ main {
 .formulaire button:disabled {
   opacity: 0.6;
   cursor: wait;
-}
-
-.erreur {
-  margin: 0;
-  color: #b00020;
 }
 
 .soirees {
