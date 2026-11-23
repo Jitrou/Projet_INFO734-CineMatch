@@ -16,6 +16,7 @@ export function rechercherFilms(titre: string) {
 }
 
 export type Film = FilmAccueil & {
+  banniere: string | null;
   resume: string;
   duree: number | null;
   genres: string[];
