@@ -226,3 +226,49 @@ main {
   background: #0d253f;
   cursor: pointer;
 }
+
+.retour {
+  margin-bottom: 16px;
+  padding: 6px 12px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fiche-film {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.fiche-film img,
+.fiche-film .sans-affiche {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.fiche-film h1 {
+  margin-top: 0;
+}
+
+.annee,
+.infos {
+  color: #666;
+}
+
+@media (max-width: 600px) {
+  .fiche-film {
+    grid-template-columns: 1fr;
+  }
+
+  .fiche-film img,
+  .fiche-film .sans-affiche {
+    max-width: 260px;
+  }
+}
