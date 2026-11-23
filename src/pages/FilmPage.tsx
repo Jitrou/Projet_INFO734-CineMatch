@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { lireFilm, type Film } from '../api/films';
 
@@ -39,7 +39,14 @@ export function FilmPage() {
   }
 
   return (
-    <section>
+    <section className="salle">
+      {film?.banniere && (
+        <div
+          key={film.id}
+          className="salle-banniere"
+          style={{ '--banniere': `url(${film.banniere})` } as CSSProperties}
+        />
+      )}
       <button type="button" className="retour" onClick={revenir}>
         Retour
       </button>
@@ -53,16 +60,19 @@ export function FilmPage() {
             <div className="sans-affiche">Pas d'affiche</div>
           )}
           <div>
-            <h1>
-              {film.titre}
-              {film.annee && <span className="annee"> ({film.annee})</span>}
-            </h1>
-            <p className="infos">
-              {[film.duree && formaterDuree(film.duree), film.genres.join(', ')]
-                .filter(Boolean)
-                .join(' · ')}
+            <h1>{film.titre}</h1>
+            <p className="fiche-infos">
+              {film.annee && <span>{film.annee}</span>}
+              {film.duree && <span>{formaterDuree(film.duree)}</span>}
             </p>
-            <p>{film.resume || 'Pas de résumé'}</p>
+            {film.genres.length > 0 && (
+              <ul className="genres">
+                {film.genres.map((g) => (
+                  <li key={g}>{g}</li>
+                ))}
+              </ul>
+            )}
+            <p className="resume">{film.resume || 'Pas de résumé'}</p>
           </div>
         </article>
       )}

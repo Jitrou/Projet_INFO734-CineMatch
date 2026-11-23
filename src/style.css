@@ -478,21 +478,67 @@ main {
   color: var(--velours-doux);
 }
 
+.salle {
+  position: relative;
+  isolation: isolate;
+  min-height: 80vh;
+  margin: calc(-1 * var(--marge)) calc(50% - 50vw) 0;
+  padding: 28px max(var(--marge), calc(50vw - 540px)) 72px;
+  overflow: hidden;
+  background: var(--velours);
+  color: var(--papier);
+}
+
+.salle-banniere {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: min(75vh, 640px);
+  background:
+    linear-gradient(to right, rgb(43 10 20 / 65%), transparent 70%),
+    linear-gradient(to bottom, rgb(43 10 20 / 30%), rgb(43 10 20 / 55%) 55%, var(--velours)),
+    var(--banniere) center 20% / cover;
+  animation: lumieres 1.6s ease-out both;
+}
+
+@keyframes lumieres {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
 .retour {
-  margin-bottom: 16px;
-  padding: 6px 12px;
-  border: 1px solid #bbb;
-  border-radius: 6px;
-  background: #fff;
+  padding: 6px 16px;
+  border: 2px solid var(--papier);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--papier);
   font: inherit;
+  font-weight: 800;
   cursor: pointer;
+}
+
+.retour:hover {
+  background: var(--papier);
+  color: var(--velours);
+}
+
+.salle :focus-visible {
+  outline-color: var(--beurre);
+}
+
+.salle > .erreur,
+.salle > p {
+  margin-top: 32px;
 }
 
 .fiche-film {
   display: grid;
-  grid-template-columns: minmax(0, 260px) 1fr;
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: end;
+  margin-top: clamp(48px, 16vh, 170px);
 }
 
 .fiche-film img,
@@ -500,26 +546,60 @@ main {
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: 8px;
+  border: 6px solid var(--papier);
+  border-radius: 10px;
   object-fit: cover;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 50%);
+  transform: rotate(-2deg);
 }
 
 .fiche-film h1 {
-  margin-top: 0;
+  margin: 0 0 8px;
+  color: var(--papier);
 }
 
-.annee,
-.infos {
-  color: #666;
+.fiche-infos {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 14px;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--ampoule);
 }
 
-@media (max-width: 600px) {
+.genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.genres li {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--cerise);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.resume {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  color: rgb(255 246 221 / 88%);
+}
+
+@media (max-width: 640px) {
   .fiche-film {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 28vh;
   }
 
   .fiche-film img,
   .fiche-film .sans-affiche {
-    max-width: 260px;
+    max-width: 200px;
   }
 }
