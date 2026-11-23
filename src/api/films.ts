@@ -14,3 +14,13 @@ export function lireFilmsPopulaires() {
 export function rechercherFilms(titre: string) {
   return demander<FilmAccueil[]>(`/recherche?titre=${encodeURIComponent(titre)}`);
 }
+
+export type Film = FilmAccueil & {
+  resume: string;
+  duree: number | null;
+  genres: string[];
+};
+
+export function lireFilm(id: string) {
+  return demander<Film>(`/films/${encodeURIComponent(id)}`);
+}
