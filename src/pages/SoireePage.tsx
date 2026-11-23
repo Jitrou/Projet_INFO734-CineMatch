@@ -95,6 +95,8 @@ export function SoireePage() {
     try {
       await proposerFilm(id, membreId, tmdbId);
       await rechargerSoiree();
+      setFilmsRecherche([]);
+      setTitreRecherche('');
     } catch (err) {
       setErreurAction((err as Error).message);
     } finally {
