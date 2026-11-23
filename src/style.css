@@ -897,13 +897,8 @@ main {
     flex-direction: column;
   }
 
-  .recherche-proposition div,
   .resultats-proposition li {
     grid-template-columns: 52px minmax(0, 1fr);
-  }
-
-  .recherche-proposition div {
-    display: grid;
   }
 
   .resultats-proposition li .bouton {
