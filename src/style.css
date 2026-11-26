@@ -818,6 +818,27 @@ main {
   text-decoration: none;
 }
 
+.retour-soiree {
+  font-weight: 700;
+  color: var(--velours);
+}
+
+.page-proposer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.page-proposer h1 {
+  margin: 0;
+}
+
+.case-film {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 10px;
+}
+
 .fenetre {
   width: min(440px, calc(100% - 2 * var(--marge)));
   padding: 0;
