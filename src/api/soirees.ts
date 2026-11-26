@@ -13,6 +13,7 @@ export type Proposition = {
   titre: string;
   annee: number | null;
   affiche: string | null;
+  duree: number | null;
   score: number;
   nb_oui: number;
   votes: Vote[];
