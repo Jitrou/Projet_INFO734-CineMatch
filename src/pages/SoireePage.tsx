@@ -10,6 +10,7 @@ import {
   type Proposition,
   type ValeurVote,
 } from '../api/soirees';
+import { BoutonGoogleCalendar } from '../components/BoutonGoogleCalendar';
 import { Fenetre } from '../components/Fenetre';
 import { formaterDate, formaterDuree } from '../dates';
 import { enregistrerMembreChoisi, lireMembreChoisi } from '../membre';
@@ -106,6 +107,7 @@ export function SoireePage() {
             </button>
           ))}
         </div>
+        {membreId !== null && <BoutonGoogleCalendar soiree={soiree} />}
       </section>
 
       <ul className="tickets tickets-soiree" aria-label="Films proposés">

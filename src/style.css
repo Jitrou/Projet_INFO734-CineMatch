@@ -1025,3 +1025,25 @@ main {
   font-weight: 700;
   cursor: pointer;
 }
+
+.bouton-calendrier {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.identite-soiree .bouton-calendrier {
+  margin-top: 12px;
+}
+
+.soiree-creee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.soiree-creee p {
+  margin: 0;
+}

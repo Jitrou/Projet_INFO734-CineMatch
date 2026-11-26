@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { BoutonGoogleCalendar } from '../components/BoutonGoogleCalendar';
 import { Fenetre } from '../components/Fenetre';
 import { FormulaireSoiree } from '../components/FormulaireSoiree';
 import { formaterDate } from '../dates';
@@ -8,7 +9,7 @@ import { listerSoirees, supprimerSoiree, type ListeSoirees, type Soiree } from '
 export function SoireesPage() {
   const [soirees, setSoirees] = useState<ListeSoirees | null>(null);
   const [erreur, setErreur] = useState('');
-  const [nouvelle, setNouvelle] = useState<number | null>(null);
+  const [nouvelle, setNouvelle] = useState<Soiree | null>(null);
   const [aSupprimer, setASupprimer] = useState<Soiree | null>(null);
   const [erreurSuppression, setErreurSuppression] = useState('');
   const [suppression, setSuppression] = useState(false);
@@ -49,12 +50,20 @@ export function SoireesPage() {
       <div className="page-soirees">
         <FormulaireSoiree
           onCreee={(soiree) => {
-            setNouvelle(soiree.id);
+            setNouvelle(soiree);
             charger();
           }}
         />
         <div>
-          <Liste soirees={soirees} erreur={erreur} nouvelle={nouvelle} onSupprimer={demanderSuppression} />
+          {nouvelle && (
+            <div className="soiree-creee" role="status">
+              <p>
+                Soirée <strong>{nouvelle.nom}</strong> créée !
+              </p>
+              <BoutonGoogleCalendar soiree={nouvelle} />
+            </div>
+          )}
+          <Liste soirees={soirees} erreur={erreur} nouvelle={nouvelle?.id ?? null} onSupprimer={demanderSuppression} />
         </div>
       </div>
       {aSupprimer && (
