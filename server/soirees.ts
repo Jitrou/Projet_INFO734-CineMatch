@@ -14,6 +14,7 @@ const listerPassees = db.prepare(
   "SELECT id, nom, date FROM soirees WHERE date < date('now', 'localtime') ORDER BY date DESC, id DESC",
 );
 const lireSoiree = db.prepare('SELECT id, nom, date FROM soirees WHERE id = ?');
+const supprimerSoiree = db.prepare('DELETE FROM soirees WHERE id = ?');
 const lireMembres = db.prepare('SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id');
 const lireClassement = db.prepare(
   `SELECT p.id, p.membre_id, p.tmdb_id, p.titre, p.annee, p.affiche, p.duree,
@@ -126,6 +127,20 @@ soirees.get('/:id', (req, res) => {
 
   const propositions = lireClassement.all(id).map((p) => ({ ...p, votes: lireVotes.all(p.id) }));
   res.json({ ...soiree, membres: lireMembres.all(id), propositions });
+});
+
+soirees.delete('/:id', (req, res) => {
+  const id = entierPositif(req.params.id);
+  if (id === null) {
+    res.status(400).json({ error: "L'identifiant de la soirée doit être un entier positif." });
+    return;
+  }
+
+  if (supprimerSoiree.run(id).changes === 0) {
+    res.status(404).json({ error: "Cette soirée n'existe pas." });
+    return;
+  }
+  res.status(204).end();
 });
 
 soirees.post('/:id/propositions', async (req, res) => {
