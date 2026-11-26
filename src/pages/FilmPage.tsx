@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { lireFilm, type Film } from '../api/films';
+import { Fenetre } from '../components/Fenetre';
 import { formaterDuree } from '../dates';
 
 export function FilmPage() {
@@ -9,11 +10,13 @@ export function FilmPage() {
   const navigate = useNavigate();
   const [film, setFilm] = useState<Film | null>(null);
   const [erreur, setErreur] = useState('');
+  const [videoOuverte, setVideoOuverte] = useState(false);
 
   useEffect(() => {
     let actif = true;
     setFilm(null);
     setErreur('');
+    setVideoOuverte(false);
     lireFilm(id).then(
       (f) => {
         if (actif) setFilm(f);
@@ -67,8 +70,26 @@ export function FilmPage() {
               </ul>
             )}
             <p className="resume">{film.resume || 'Pas de résumé'}</p>
+            {film.bandeAnnonce && (
+              <button type="button" className="bouton bouton-bande-annonce" onClick={() => setVideoOuverte(true)}>
+                Voir la bande-annonce
+              </button>
+            )}
           </div>
         </article>
+      )}
+      {film?.bandeAnnonce && videoOuverte && (
+        <Fenetre titre={`Bande-annonce : ${film.titre}`} onFermer={() => setVideoOuverte(false)}>
+          <div className="video-trailer">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(film.bandeAnnonce)}?autoplay=1&rel=0`}
+              title={`Bande-annonce de ${film.titre}`}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          </div>
+        </Fenetre>
       )}
     </section>
   );

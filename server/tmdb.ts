@@ -18,7 +18,21 @@ type FilmTmdb = {
   overview?: string;
   runtime?: number | null;
   genres?: { name: string }[];
+  videos?: { results?: VideoTmdb[] };
 };
+
+type VideoTmdb = { key: string; site: string; type: string; iso_639_1: string; official?: boolean };
+
+// Clé YouTube de la bande-annonce : en français si elle existe, sinon en anglais, sinon null.
+function choisirBandeAnnonce(videos: VideoTmdb[] = []): string | null {
+  const bandes = videos.filter((v) => v.site === 'YouTube' && v.type === 'Trailer');
+  for (const langue of ['fr', 'en']) {
+    const candidates = bandes.filter((v) => v.iso_639_1 === langue);
+    const choisie = candidates.find((v) => v.official) ?? candidates[0];
+    if (choisie) return choisie.key;
+  }
+  return null;
+}
 
 export async function demanderTmdb<T>(chemin: string, params: Record<string, string> = {}): Promise<T> {
   const url = new URL(BASE + chemin);
@@ -55,13 +69,18 @@ function reduireFilm(f: FilmTmdb) {
 }
 
 export async function lireFilm(id: number) {
-  const f = await demanderTmdb<FilmTmdb>(`/movie/${id}`);
+  // Une seule requête : la fiche et ses vidéos (fr et en) arrivent ensemble.
+  const f = await demanderTmdb<FilmTmdb>(`/movie/${id}`, {
+    append_to_response: 'videos',
+    include_video_language: 'fr,en',
+  });
   return {
     ...reduireFilm(f),
     banniere: adresseImage(f.backdrop_path, 'w1280'),
     resume: f.overview || '',
     duree: f.runtime || null,
     genres: (f.genres ?? []).map((g) => g.name),
+    bandeAnnonce: choisirBandeAnnonce(f.videos?.results),
   };
 }
 

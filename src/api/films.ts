@@ -20,6 +20,7 @@ export type Film = FilmAccueil & {
   resume: string;
   duree: number | null;
   genres: string[];
+  bandeAnnonce: string | null;
 };
 
 export function lireFilm(id: string) {
