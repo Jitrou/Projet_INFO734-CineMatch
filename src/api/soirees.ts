@@ -5,6 +5,7 @@ export type Soiree = { id: number; nom: string; date: string; membres: Membre[] 
 export type ListeSoirees = { aVenir: Soiree[]; passees: Soiree[] };
 export type ValeurVote = 'oui' | 'non' | 'vu';
 export const VALEURS_VOTE: ValeurVote[] = ['oui', 'non', 'vu'];
+export const NOMS_VOTE: Record<ValeurVote, string> = { oui: 'Oui', non: 'Non', vu: 'Déjà vu' };
 export type Vote = { membre_id: number; prenom: string; valeur: ValeurVote };
 export type Proposition = {
   id: number;
@@ -13,6 +14,7 @@ export type Proposition = {
   titre: string;
   annee: number | null;
   affiche: string | null;
+  duree: number | null;
   score: number;
   nb_oui: number;
   votes: Vote[];
@@ -45,4 +47,12 @@ export function voterPourFilm(
     membreId,
     valeur,
   });
+}
+
+export function retirerProposition(id: number | string, propositionId: number, membreId: number) {
+  return demander<void>(`/soirees/${id}/propositions/${propositionId}`, 'DELETE', { membreId });
+}
+
+export function supprimerSoiree(id: number) {
+  return demander<void>(`/soirees/${id}`, 'DELETE');
 }

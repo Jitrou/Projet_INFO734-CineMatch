@@ -1,50 +1,38 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   lireSoiree,
-  proposerFilm,
+  NOMS_VOTE,
+  retirerProposition,
   voterPourFilm,
   VALEURS_VOTE,
   type DetailSoiree,
+  type Proposition,
   type ValeurVote,
 } from '../api/soirees';
-import { formaterDate } from '../dates';
-import { lireFilmsPopulaires, rechercherFilms, type FilmAccueil } from '../api/films';
-
-function cleMembre(id: string) {
-  return `cinematch:soiree:${id}:membre`;
-}
+import { Fenetre } from '../components/Fenetre';
+import { formaterDate, formaterDuree } from '../dates';
+import { enregistrerMembreChoisi, lireMembreChoisi } from '../membre';
 
 export function SoireePage() {
   const { id = '' } = useParams();
   const [soiree, setSoiree] = useState<DetailSoiree | null>(null);
   const [erreur, setErreur] = useState('');
   const [membreId, setMembreId] = useState<number | null>(null);
-  const [choisir, setChoisir] = useState(false);
-  const [titreRecherche, setTitreRecherche] = useState('');
-  const [filmsRecherche, setFilmsRecherche] = useState<FilmAccueil[]>([]);
-  const [chargementFilms, setChargementFilms] = useState(false);
+  const [ouverteId, setOuverteId] = useState<number | null>(null);
   const [erreurAction, setErreurAction] = useState('');
-  const [actionEnCours, setActionEnCours] = useState('');
+  const [enCours, setEnCours] = useState(false);
 
   useEffect(() => {
     let actif = true;
     setSoiree(null);
     setErreur('');
-    setMembreId(null);
-    setChoisir(false);
-
     lireSoiree(id).then(
       (detail) => {
         if (!actif) return;
         setSoiree(detail);
-        const sauvegarde = localStorage.getItem(cleMembre(id));
-        const membreSauvegarde = sauvegarde ? Number(sauvegarde) : null;
-        if (membreSauvegarde && detail.membres.some((membre) => membre.id === membreSauvegarde)) {
-          setMembreId(membreSauvegarde);
-        } else {
-          setChoisir(true);
-        }
+        const sauvegarde = lireMembreChoisi(id);
+        setMembreId(detail.membres.some((membre) => membre.id === sauvegarde) ? sauvegarde : null);
       },
       (err: Error) => {
         if (actif) setErreur(err.message);
@@ -55,215 +43,172 @@ export function SoireePage() {
     };
   }, [id]);
 
-  function choisirMembre(membreIdChoisi: number) {
-    localStorage.setItem(cleMembre(id), String(membreIdChoisi));
-    setMembreId(membreIdChoisi);
-    setChoisir(false);
+  function choisirMembre(membreChoisi: number) {
+    enregistrerMembreChoisi(id, membreChoisi);
+    setMembreId(membreChoisi);
+  }
+
+  function ouvrir(propositionId: number | null) {
+    setOuverteId(propositionId);
     setErreurAction('');
   }
 
-  async function rechargerSoiree() {
-    const detail = await lireSoiree(id);
-    setSoiree(detail);
-  }
-
-  async function chercherFilms(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setChargementFilms(true);
+  async function agir(action: () => Promise<unknown>, fermer = false) {
+    setEnCours(true);
     setErreurAction('');
     try {
-      const films = titreRecherche.trim()
-        ? await rechercherFilms(titreRecherche)
-        : await lireFilmsPopulaires();
-      setFilmsRecherche(films);
+      await action();
+      setSoiree(await lireSoiree(id));
+      if (fermer) setOuverteId(null);
     } catch (err) {
       setErreurAction((err as Error).message);
     } finally {
-      setChargementFilms(false);
+      setEnCours(false);
     }
   }
 
-  async function proposer(tmdbId: number) {
+  function voter(proposition: Proposition, valeur: ValeurVote) {
     if (membreId === null) return;
-    setActionEnCours(`proposition:${tmdbId}`);
-    setErreurAction('');
-    try {
-      await proposerFilm(id, membreId, tmdbId);
-      await rechargerSoiree();
-      setFilmsRecherche([]);
-      setTitreRecherche('');
-    } catch (err) {
-      setErreurAction((err as Error).message);
-    } finally {
-      setActionEnCours('');
-    }
+    agir(() => voterPourFilm(id, proposition.id, membreId, valeur));
   }
 
-  async function voter(propositionId: number, valeur: ValeurVote) {
+  function retirer(proposition: Proposition) {
     if (membreId === null) return;
-    setActionEnCours(`vote:${propositionId}:${valeur}`);
-    setErreurAction('');
-    try {
-      await voterPourFilm(id, propositionId, membreId, valeur);
-      await rechargerSoiree();
-    } catch (err) {
-      setErreurAction((err as Error).message);
-    } finally {
-      setActionEnCours('');
-    }
+    agir(() => retirerProposition(id, proposition.id, membreId), true);
   }
+
+  if (erreur) return <p className="erreur">{erreur}</p>;
+  if (!soiree) return <p>Chargement de la soirée...</p>;
+
+  const ouverte = soiree.propositions.find((p) => p.id === ouverteId);
+  const voteDe = (proposition: Proposition) =>
+    proposition.votes.find((vote) => vote.membre_id === membreId)?.valeur;
 
   return (
     <section className="page-soiree">
-      {erreur && <p className="erreur">{erreur}</p>}
-      {!erreur && !soiree && <p>Chargement de la soirée...</p>}
-      {soiree && (
-        <>
-          <header className="entete-soiree">
-            <div>
-              <h1>{soiree.nom}</h1>
-              <p className="date-soiree">{formaterDate(soiree.date)}</p>
-            </div>
-            {membreId && !choisir && (
-              <button type="button" className="bouton-changement" onClick={() => setChoisir(true)}>
-                Je suis un autre membre
-              </button>
-            )}
-          </header>
+      <header>
+        <h1>{soiree.nom}</h1>
+        <p className="date-soiree">{formaterDate(soiree.date)}</p>
+      </header>
 
-          {choisir && (
-            <section className="identite-soiree" aria-labelledby="titre-identite">
-              <h2 id="titre-identite">Qui es-tu ?</h2>
-              <div className="choix-membres">
-                {soiree.membres.map((membre) => (
-                  <button
-                    type="button"
-                    className={membre.id === membreId ? 'membre choisi' : 'membre'}
-                    aria-pressed={membre.id === membreId}
-                    key={membre.id}
-                    onClick={() => choisirMembre(membre.id)}
-                  >
-                    {membre.prenom}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+      <section className="identite-soiree" aria-labelledby="titre-identite">
+        <h2 id="titre-identite">Qui es-tu ?</h2>
+        <div className="choix-membres">
+          {soiree.membres.map((membre) => (
+            <button
+              type="button"
+              className={membre.id === membreId ? 'membre choisi' : 'membre'}
+              aria-pressed={membre.id === membreId}
+              key={membre.id}
+              onClick={() => choisirMembre(membre.id)}
+            >
+              {membre.prenom}
+            </button>
+          ))}
+        </div>
+      </section>
 
-          {!choisir && membreId && (
-            <p className="identite-active">
-              Je suis <strong>{soiree.membres.find((membre) => membre.id === membreId)?.prenom}</strong>
-            </p>
-          )}
-
-          {erreurAction && <p className="erreur">{erreurAction}</p>}
-
-          {!choisir && membreId && (
-            <section className="proposer-film">
-              <h2>Proposer un film</h2>
-              <form className="recherche-proposition" onSubmit={chercherFilms}>
-                <label htmlFor="titre-proposition">Titre du film</label>
-                <div>
-                  <input
-                    id="titre-proposition"
-                    type="search"
-                    value={titreRecherche}
-                    onChange={(event) => setTitreRecherche(event.target.value)}
-                    placeholder="Dune, Alien, Amélie..."
-                  />
-                  <button type="submit" className="bouton" disabled={chargementFilms}>
-                    {chargementFilms ? 'Recherche...' : 'Chercher'}
-                  </button>
-                </div>
-              </form>
-              {chargementFilms && <p>Chargement des films...</p>}
-              {!chargementFilms && filmsRecherche.length > 0 && (
-                <ul className="resultats-proposition">
-                  {filmsRecherche.map((film) => (
-                    <li key={film.id}>
-                      {film.affiche ? (
-                        <img src={film.affiche} alt={`Affiche de ${film.titre}`} />
-                      ) : (
-                        <div className="sans-affiche">Pas d'affiche</div>
-                      )}
-                      <div>
-                        <h3>{film.titre}</h3>
-                        {film.annee && <p>{film.annee}</p>}
-                      </div>
-                      <button
-                        type="button"
-                        className="bouton"
-                        onClick={() => proposer(film.id)}
-                        disabled={actionEnCours === `proposition:${film.id}`}
+      <ul className="tickets tickets-soiree" aria-label="Films proposés">
+        {soiree.membres.map((membre, rang) => {
+          const proposition = soiree.propositions.find((p) => p.membre_id === membre.id);
+          return (
+            <li key={membre.id} className={proposition ? 'ticket ticket-film' : 'ticket ticket-film vierge'}>
+              <div className="ticket-corps">
+                <p className="ticket-entete">CinéMatch · Admission</p>
+                <h2>
+                  {proposition ? (
+                    <button type="button" className="ticket-ouvrir" onClick={() => ouvrir(proposition.id)}>
+                      {proposition.titre}
+                    </button>
+                  ) : (
+                    '???'
+                  )}
+                </h2>
+                <p>
+                  {proposition
+                    ? proposition.duree
+                      ? formaterDuree(proposition.duree)
+                      : 'Durée inconnue'
+                    : '?? min'}
+                </p>
+                <p className="ticket-membres">
+                  {proposition ? `Proposé par ${membre.prenom}` : `${membre.prenom} n'a pas encore choisi`}
+                </p>
+                {proposition && proposition.votes.length > 0 && (
+                  <ul className="poincons" aria-label="Votes">
+                    {proposition.votes.map((vote) => (
+                      <li
+                        key={vote.membre_id}
+                        className={`poincon ${vote.valeur}`}
+                        title={`${vote.prenom} : ${NOMS_VOTE[vote.valeur]}`}
                       >
-                        {actionEnCours === `proposition:${film.id}` ? 'Ajout...' : 'Proposer'}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
+                        <span role="img" aria-label={`${vote.prenom} : ${NOMS_VOTE[vote.valeur]}`}>
+                          {vote.valeur === 'non' && (
+                            <svg viewBox="0 0 20 20">
+                              <path d="M4 4l12 12M16 4L4 16" />
+                            </svg>
+                          )}
+                          {vote.valeur === 'vu' && (
+                            <svg viewBox="0 0 24 24">
+                              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="ticket-talon">
+                N°<strong>{rang + 1}</strong>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
-          <section>
-            <h2>Membres</h2>
-            <ul className="liste-membres">
-              {soiree.membres.map((membre) => (
-                <li key={membre.id}>{membre.prenom}</li>
+      <nav className="barre-soiree" aria-label="Actions de la soirée">
+        <Link to={`/soirees/${id}/proposer`} className="bouton">
+          Proposer un film
+        </Link>
+        <Link to={`/soirees/${id}/resultat`} className="bouton">
+          Résultat
+        </Link>
+      </nav>
+
+      {ouverte && (
+        <Fenetre titre={ouverte.titre} onFermer={() => ouvrir(null)}>
+          <p>
+            Proposé par {soiree.membres.find((m) => m.id === ouverte.membre_id)?.prenom}
+            {ouverte.duree && ` · ${formaterDuree(ouverte.duree)}`}
+          </p>
+          <Link to={`/films/${ouverte.tmdb_id}`}>Voir la fiche du film</Link>
+          {membreId === null ? (
+            <p className="vide">Choisis d'abord qui tu es pour voter.</p>
+          ) : (
+            <div className="choix-vote" role="group" aria-label="Ton vote">
+              {VALEURS_VOTE.map((valeur) => (
+                <button
+                  type="button"
+                  className="vote"
+                  aria-pressed={voteDe(ouverte) === valeur}
+                  key={valeur}
+                  onClick={() => voter(ouverte, valeur)}
+                  disabled={enCours}
+                >
+                  {NOMS_VOTE[valeur]}
+                </button>
               ))}
-            </ul>
-          </section>
-
-          <section>
-            <h2>Films proposés</h2>
-            {soiree.propositions.length === 0 ? (
-              <p className="vide">Aucun film proposé</p>
-            ) : (
-              <ul className="liste-propositions">
-                {soiree.propositions.map((proposition) => (
-                  <li key={proposition.id} className="proposition">
-                    {proposition.affiche ? (
-                      <img src={proposition.affiche} alt={`Affiche de ${proposition.titre}`} />
-                    ) : (
-                      <div className="sans-affiche-proposition">Pas d'affiche</div>
-                    )}
-                    <div className="proposition-contenu">
-                      <h3>
-                        <Link to={`/films/${proposition.tmdb_id}`}>{proposition.titre}</Link>
-                      </h3>
-                      {proposition.annee && <p>{proposition.annee}</p>}
-                      <p className="score-proposition">
-                        Score : <strong>{proposition.score}</strong>
-                      </p>
-                      {!choisir && membreId && (
-                        <div className="choix-vote" aria-label={`Vote pour ${proposition.titre}`}>
-                          {VALEURS_VOTE.map((valeur) => {
-                            const voteActuel = proposition.votes.find(
-                              (vote) => vote.membre_id === membreId,
-                            )?.valeur;
-                            const cleAction = `vote:${proposition.id}:${valeur}`;
-                            return (
-                              <button
-                                type="button"
-                                className={voteActuel === valeur ? 'vote actif' : 'vote'}
-                                aria-pressed={voteActuel === valeur}
-                                key={valeur}
-                                onClick={() => voter(proposition.id, valeur)}
-                                disabled={actionEnCours === cleAction}
-                              >
-                                {valeur === 'oui' ? 'Oui' : valeur === 'non' ? 'Non' : 'Déjà vu'}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
+            </div>
+          )}
+          {erreurAction && <p className="erreur">{erreurAction}</p>}
+          {ouverte.membre_id === membreId && (
+            <button type="button" className="bouton-retirer" onClick={() => retirer(ouverte)} disabled={enCours}>
+              Retirer mon film
+            </button>
+          )}
+        </Fenetre>
       )}
     </section>
   );
