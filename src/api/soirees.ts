@@ -47,3 +47,7 @@ export function voterPourFilm(
     valeur,
   });
 }
+
+export function retirerProposition(id: number | string, propositionId: number, membreId: number) {
+  return demander<void>(`/soirees/${id}/propositions/${propositionId}`, 'DELETE', { membreId });
+}

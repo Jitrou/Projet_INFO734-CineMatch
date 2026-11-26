@@ -1,14 +1,28 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { lireSoiree, type DetailSoiree } from '../api/soirees';
+import {
+  lireSoiree,
+  retirerProposition,
+  voterPourFilm,
+  VALEURS_VOTE,
+  type DetailSoiree,
+  type Proposition,
+  type ValeurVote,
+} from '../api/soirees';
+import { Fenetre } from '../components/Fenetre';
 import { formaterDate, formaterDuree } from '../dates';
 import { enregistrerMembreChoisi, lireMembreChoisi } from '../membre';
+
+const NOMS_VOTE: Record<ValeurVote, string> = { oui: 'Oui', non: 'Non', vu: 'Déjà vu' };
 
 export function SoireePage() {
   const { id = '' } = useParams();
   const [soiree, setSoiree] = useState<DetailSoiree | null>(null);
   const [erreur, setErreur] = useState('');
   const [membreId, setMembreId] = useState<number | null>(null);
+  const [ouverteId, setOuverteId] = useState<number | null>(null);
+  const [erreurAction, setErreurAction] = useState('');
+  const [enCours, setEnCours] = useState(false);
 
   useEffect(() => {
     let actif = true;
@@ -35,8 +49,41 @@ export function SoireePage() {
     setMembreId(membreChoisi);
   }
 
+  function ouvrir(propositionId: number | null) {
+    setOuverteId(propositionId);
+    setErreurAction('');
+  }
+
+  async function agir(action: () => Promise<unknown>, fermer = false) {
+    setEnCours(true);
+    setErreurAction('');
+    try {
+      await action();
+      setSoiree(await lireSoiree(id));
+      if (fermer) setOuverteId(null);
+    } catch (err) {
+      setErreurAction((err as Error).message);
+    } finally {
+      setEnCours(false);
+    }
+  }
+
+  function voter(proposition: Proposition, valeur: ValeurVote) {
+    if (membreId === null) return;
+    agir(() => voterPourFilm(id, proposition.id, membreId, valeur));
+  }
+
+  function retirer(proposition: Proposition) {
+    if (membreId === null) return;
+    agir(() => retirerProposition(id, proposition.id, membreId), true);
+  }
+
   if (erreur) return <p className="erreur">{erreur}</p>;
   if (!soiree) return <p>Chargement de la soirée...</p>;
+
+  const ouverte = soiree.propositions.find((p) => p.id === ouverteId);
+  const voteDe = (proposition: Proposition) =>
+    proposition.votes.find((vote) => vote.membre_id === membreId)?.valeur;
 
   return (
     <section className="page-soiree">
@@ -69,7 +116,15 @@ export function SoireePage() {
             <li key={membre.id} className={proposition ? 'ticket ticket-film' : 'ticket ticket-film vierge'}>
               <div className="ticket-corps">
                 <p className="ticket-entete">CinéMatch · Admission</p>
-                <h2>{proposition ? proposition.titre : '???'}</h2>
+                <h2>
+                  {proposition ? (
+                    <button type="button" className="ticket-ouvrir" onClick={() => ouvrir(proposition.id)}>
+                      {proposition.titre}
+                    </button>
+                  ) : (
+                    '???'
+                  )}
+                </h2>
                 <p>
                   {proposition
                     ? proposition.duree
@@ -80,6 +135,31 @@ export function SoireePage() {
                 <p className="ticket-membres">
                   {proposition ? `Proposé par ${membre.prenom}` : `${membre.prenom} n'a pas encore choisi`}
                 </p>
+                {proposition && proposition.votes.length > 0 && (
+                  <ul className="poincons" aria-label="Votes">
+                    {proposition.votes.map((vote) => (
+                      <li
+                        key={vote.membre_id}
+                        className={`poincon ${vote.valeur}`}
+                        title={`${vote.prenom} : ${NOMS_VOTE[vote.valeur]}`}
+                      >
+                        <span role="img" aria-label={`${vote.prenom} : ${NOMS_VOTE[vote.valeur]}`}>
+                          {vote.valeur === 'non' && (
+                            <svg viewBox="0 0 20 20">
+                              <path d="M4 4l12 12M16 4L4 16" />
+                            </svg>
+                          )}
+                          {vote.valeur === 'vu' && (
+                            <svg viewBox="0 0 24 24">
+                              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <div className="ticket-talon">
                 N°<strong>{rang + 1}</strong>
@@ -97,6 +177,40 @@ export function SoireePage() {
           Résultat
         </Link>
       </nav>
+
+      {ouverte && (
+        <Fenetre titre={ouverte.titre} onFermer={() => ouvrir(null)}>
+          <p>
+            Proposé par {soiree.membres.find((m) => m.id === ouverte.membre_id)?.prenom}
+            {ouverte.duree && ` · ${formaterDuree(ouverte.duree)}`}
+          </p>
+          <Link to={`/films/${ouverte.tmdb_id}`}>Voir la fiche du film</Link>
+          {membreId === null ? (
+            <p className="vide">Choisis d'abord qui tu es pour voter.</p>
+          ) : (
+            <div className="choix-vote" role="group" aria-label="Ton vote">
+              {VALEURS_VOTE.map((valeur) => (
+                <button
+                  type="button"
+                  className="vote"
+                  aria-pressed={voteDe(ouverte) === valeur}
+                  key={valeur}
+                  onClick={() => voter(ouverte, valeur)}
+                  disabled={enCours}
+                >
+                  {NOMS_VOTE[valeur]}
+                </button>
+              ))}
+            </div>
+          )}
+          {erreurAction && <p className="erreur">{erreurAction}</p>}
+          {ouverte.membre_id === membreId && (
+            <button type="button" className="bouton-retirer" onClick={() => retirer(ouverte)} disabled={enCours}>
+              Retirer mon film
+            </button>
+          )}
+        </Fenetre>
+      )}
     </section>
   );
 }

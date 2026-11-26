@@ -738,6 +738,62 @@ main {
   overflow-wrap: anywhere;
 }
 
+.ticket-ouvrir {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ticket-ouvrir::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.poincons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poincon span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.poincon.oui span {
+  width: 20px;
+  height: 20px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--beurre);
+  box-shadow: inset 0 3px 3px rgb(43 10 20 / 45%);
+}
+
+.poincon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--cerise);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.poincon.vu svg {
+  stroke: var(--velours);
+  stroke-width: 2.2;
+}
+
 .vierge {
   background: repeating-linear-gradient(-45deg, var(--papier) 0 14px, var(--ampoule) 14px 28px);
 }
@@ -760,4 +816,96 @@ main {
 
 .barre-soiree .bouton {
   text-decoration: none;
+}
+
+.fenetre {
+  width: min(440px, calc(100% - 2 * var(--marge)));
+  padding: 0;
+  border: 3px solid var(--velours);
+  border-radius: 16px;
+  background: var(--papier);
+  color: var(--velours);
+  box-shadow: 0 8px 0 var(--velours);
+}
+
+.fenetre::backdrop {
+  background: rgb(43 10 20 / 60%);
+}
+
+.fenetre-contenu {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+}
+
+.fenetre-contenu h2 {
+  margin: 0;
+  padding-right: 32px;
+}
+
+.fenetre-contenu p {
+  margin: 0;
+}
+
+.fenetre-contenu a {
+  color: var(--cerise);
+  font-weight: 700;
+}
+
+.fenetre-fermer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--velours);
+  border-radius: 50%;
+  background: var(--ampoule);
+  color: var(--velours);
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.choix-vote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vote {
+  flex: 1;
+  padding: 10px 14px;
+  border: 2px solid var(--velours);
+  border-radius: 999px;
+  background: var(--ampoule);
+  color: var(--velours);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vote[aria-pressed='true'] {
+  background: var(--cerise);
+  color: var(--papier);
+}
+
+.bouton-retirer {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cerise);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.vote:disabled,
+.bouton-retirer:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
