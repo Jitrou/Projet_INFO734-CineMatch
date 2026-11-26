@@ -823,13 +823,15 @@ main {
   color: var(--velours);
 }
 
-.page-proposer {
+.page-proposer,
+.page-resultat {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
-.page-proposer h1 {
+.page-proposer h1,
+.page-resultat h1 {
   margin: 0;
 }
 
@@ -837,6 +839,66 @@ main {
   display: grid;
   grid-template-rows: 1fr auto;
   gap: 10px;
+}
+
+.film-du-soir {
+  display: grid;
+  grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: end;
+  padding: 20px;
+  border: 3px solid var(--velours);
+  border-radius: 16px;
+  background: var(--velours);
+  color: var(--papier);
+  box-shadow: 0 8px 0 var(--cerise);
+}
+
+.film-du-soir img,
+.film-du-soir .sans-affiche {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.film-du-soir h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+}
+
+.film-du-soir a {
+  color: var(--beurre);
+  text-decoration: none;
+}
+
+.film-du-soir p {
+  margin: 0;
+}
+
+.film-du-soir .ticket-entete {
+  color: var(--beurre);
+}
+
+.classement {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 28px;
+  font-weight: 700;
+}
+
+.classement p {
+  margin: 2px 0 0;
+  font-weight: 400;
+  color: var(--velours-doux);
+}
+
+@media (max-width: 640px) {
+  .film-du-soir {
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 16px;
+  }
 }
 
 .fenetre {

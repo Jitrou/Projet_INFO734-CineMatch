@@ -5,6 +5,7 @@ export type Soiree = { id: number; nom: string; date: string; membres: Membre[] 
 export type ListeSoirees = { aVenir: Soiree[]; passees: Soiree[] };
 export type ValeurVote = 'oui' | 'non' | 'vu';
 export const VALEURS_VOTE: ValeurVote[] = ['oui', 'non', 'vu'];
+export const NOMS_VOTE: Record<ValeurVote, string> = { oui: 'Oui', non: 'Non', vu: 'Déjà vu' };
 export type Vote = { membre_id: number; prenom: string; valeur: ValeurVote };
 export type Proposition = {
   id: number;

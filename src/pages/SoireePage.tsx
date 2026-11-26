@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   lireSoiree,
+  NOMS_VOTE,
   retirerProposition,
   voterPourFilm,
   VALEURS_VOTE,
@@ -12,8 +13,6 @@ import {
 import { Fenetre } from '../components/Fenetre';
 import { formaterDate, formaterDuree } from '../dates';
 import { enregistrerMembreChoisi, lireMembreChoisi } from '../membre';
-
-const NOMS_VOTE: Record<ValeurVote, string> = { oui: 'Oui', non: 'Non', vu: 'Déjà vu' };
 
 export function SoireePage() {
   const { id = '' } = useParams();
