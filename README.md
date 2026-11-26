@@ -16,7 +16,7 @@ npm run dev
 
 ## Notre idée en plus
 
-_À compléter._
+-
 
 ## Règle d'égalité
 
@@ -25,7 +25,7 @@ Chaque « oui » vaut +1, chaque « non » −1, « déjà vu » 0. Le film avec
 
 ## En ligne
 
-_Adresse publique à compléter._
+-
 
 ## Structure
 
@@ -41,7 +41,10 @@ src/
 
 ## Équipe
 
-_Noms à compléter._
+PELISSE Brewen
+DOMBES Guillem
+PAUMARD Yann-Aël
+ELJANATI Elmehdi
 
 ---
 
