@@ -16,7 +16,7 @@ const listerPassees = db.prepare(
 const lireSoiree = db.prepare('SELECT id, nom, date FROM soirees WHERE id = ?');
 const lireMembres = db.prepare('SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id');
 const lireClassement = db.prepare(
-  `SELECT p.id, p.membre_id, p.tmdb_id, p.titre, p.annee, p.affiche,
+  `SELECT p.id, p.membre_id, p.tmdb_id, p.titre, p.annee, p.affiche, p.duree,
           SUM(CASE v.valeur WHEN 'oui' THEN 1 WHEN 'non' THEN -1 ELSE 0 END) AS score,
           COUNT(CASE WHEN v.valeur = 'oui' THEN 1 END) AS nb_oui
    FROM propositions p
@@ -33,9 +33,10 @@ const lireVotes = db.prepare(
 );
 const membreDeLaSoiree = db.prepare('SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?');
 const dejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND tmdb_id = ?');
+const aDejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND membre_id = ?');
 const insererProposition = db.prepare(
-  `INSERT INTO propositions (soiree_id, membre_id, tmdb_id, titre, annee, affiche)
-   VALUES (?, ?, ?, ?, ?, ?)
+  `INSERT INTO propositions (soiree_id, membre_id, tmdb_id, titre, annee, affiche, duree)
+   VALUES (?, ?, ?, ?, ?, ?, ?)
    ON CONFLICT (soiree_id, tmdb_id) DO NOTHING`,
 );
 const lirePropositionDeLaSoiree = db.prepare(
@@ -150,6 +151,11 @@ soirees.post('/:id/propositions', async (req, res) => {
   }
 
   const film = await lireFilm(tmdbId);
+  if (aDejaPropose.get(soireeId, membreId)) {
+    res.status(409).json({ error: 'Tu as déjà proposé un film, retire-le pour en proposer un autre.' });
+    return;
+  }
+
   const resultat = insererProposition.run(
     soireeId,
     membreId,
@@ -157,6 +163,7 @@ soirees.post('/:id/propositions', async (req, res) => {
     film.titre,
     film.annee,
     film.affiche,
+    film.duree,
   );
 
   if (resultat.changes === 0) {
@@ -171,6 +178,7 @@ soirees.post('/:id/propositions', async (req, res) => {
     titre: film.titre,
     annee: film.annee,
     affiche: film.affiche,
+    duree: film.duree,
   });
 });
 

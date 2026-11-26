@@ -26,6 +26,7 @@ db.exec(`
     titre TEXT NOT NULL,
     annee INTEGER,
     affiche TEXT,
+    duree INTEGER,
     UNIQUE (soiree_id, tmdb_id)
   );
 
@@ -36,3 +37,8 @@ db.exec(`
     PRIMARY KEY (membre_id, proposition_id)
   );
 `);
+
+const colonnes = db.prepare("SELECT name FROM pragma_table_info('propositions')").all();
+if (!colonnes.some((c) => c.name === 'duree')) {
+  db.exec('ALTER TABLE propositions ADD COLUMN duree INTEGER');
+}
