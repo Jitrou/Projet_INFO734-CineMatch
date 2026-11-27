@@ -1,6 +1,7 @@
+import type { Soiree } from '../api/soirees';
 import { lienGoogleCalendar } from '../googleCalendar';
 
-type Props = { soiree: { id: number; nom: string; date: string; membres: { prenom: string }[] } };
+type Props = { soiree: Soiree };
 
 export function BoutonGoogleCalendar({ soiree }: Props) {
   return (

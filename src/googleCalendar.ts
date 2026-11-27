@@ -1,4 +1,4 @@
-type SoireeCalendrier = { id: number; nom: string; date: string; membres: { prenom: string }[] };
+import type { Soiree } from './api/soirees';
 
 // AAAA-MM-JJ -> AAAAMMJJ
 function formatCompact(date: Date) {
@@ -7,7 +7,7 @@ function formatCompact(date: Date) {
 
 // Construit le lien « Ajouter à Google Calendar » (évènement sur la journée).
 // Aucun compte ni jeton : c'est un simple lien, rien n'est envoyé à Google par notre serveur.
-export function lienGoogleCalendar(soiree: SoireeCalendrier, origine = window.location.origin) {
+export function lienGoogleCalendar(soiree: Soiree, origine = window.location.origin) {
   const debut = new Date(`${soiree.date}T00:00:00Z`);
   const fin = new Date(debut);
   fin.setUTCDate(fin.getUTCDate() + 1); // la fin d'un évènement « journée » est exclusive
