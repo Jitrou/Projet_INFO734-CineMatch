@@ -36,6 +36,7 @@ export function SoireesPage() {
     try {
       await supprimerSoiree(soiree.id);
       setASupprimer(null);
+      setNouvelle((creee) => (creee?.id === soiree.id ? null : creee));
       charger();
     } catch (err) {
       setErreurSuppression((err as Error).message);
