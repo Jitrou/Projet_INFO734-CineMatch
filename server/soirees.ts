@@ -198,14 +198,6 @@ soirees.post('/:id/propositions', async (req, res) => {
   }
 
   const film = await lireFilm(tmdbId);
-  const resultatPropositionMembre = await db.execute({
-    sql: 'SELECT 1 FROM propositions WHERE soiree_id = ? AND membre_id = ?',
-    args: [soireeId, membreId],
-  });
-  if (resultatPropositionMembre.rows.length > 0) {
-    res.status(409).json({ error: 'Tu as déjà proposé un film, retire-le pour en proposer un autre.' });
-    return;
-  }
 
   const resultat = await db.execute({
     sql: `INSERT INTO propositions (soiree_id, membre_id, tmdb_id, titre, annee, affiche, duree)
