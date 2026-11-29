@@ -16,7 +16,7 @@ npm run dev
 
 ## Notre idée en plus
 
--
+Ajout de l'évènement à Google Calendar via un bouton sur la soirée.
 
 ## Règle d'égalité
 
