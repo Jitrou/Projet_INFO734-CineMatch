@@ -22,6 +22,7 @@ type FilmTmdb = {
   'watch/providers'?: {
     results?: {
       FR?: {
+        link?: string;
         flatrate?: { provider_name: string; logo_path: string | null }[];
       };
     };
@@ -91,6 +92,7 @@ export async function lireFilm(id: number) {
     plateformes: (f['watch/providers']?.results?.FR?.flatrate ?? []).map((p) => ({
       nom: p.provider_name,
       logo: adresseImage(p.logo_path, 'w92'),
+      lien: f['watch/providers']?.results?.FR?.link ?? null,
     })),
   };
 }

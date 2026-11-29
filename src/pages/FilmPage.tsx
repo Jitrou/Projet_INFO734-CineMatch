@@ -77,7 +77,18 @@ export function FilmPage() {
                   {film.plateformes.map((plateforme) => (
                     <li key={plateforme.nom}>
                       {plateforme.logo ? (
-                        <img src={plateforme.logo} alt={plateforme.nom} title={plateforme.nom} />
+                        plateforme.lien ? (
+                          <a
+                            href={plateforme.lien}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`Regarder ${plateforme.nom} sur JustWatch`}
+                          >
+                            <img src={plateforme.logo} alt={plateforme.nom} title={plateforme.nom} />
+                          </a>
+                        ) : (
+                          <img src={plateforme.logo} alt={plateforme.nom} title={plateforme.nom} />
+                        )
                       ) : (
                         plateforme.nom
                       )}
