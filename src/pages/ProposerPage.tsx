@@ -32,7 +32,6 @@ export function ProposerPage() {
   }
 
   const membre = soiree?.membres.find((m) => m.id === membreId);
-  const dejaPropose = soiree?.propositions.find((p) => p.membre_id === membreId);
 
   return (
     <section className="page-proposer">
@@ -42,12 +41,7 @@ export function ProposerPage() {
       {erreurChargement && <p className="erreur">{erreurChargement}</p>}
       {!erreurChargement && !soiree && <p>Chargement de la soirée...</p>}
       {soiree && !membre && <p className="vide">Choisis d'abord qui tu es sur la page de la soirée.</p>}
-      {membre && dejaPropose && (
-        <p className="vide">
-          Tu as déjà proposé {dejaPropose.titre}. Retire-le depuis son ticket pour en proposer un autre.
-        </p>
-      )}
-      {membre && !dejaPropose && (
+      {membre && (
         <>
           <h1>{membre.prenom}, quel film proposes-tu ?</h1>
           {erreur && <p className="erreur">{erreur}</p>}

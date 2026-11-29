@@ -82,6 +82,10 @@ export function SoireePage() {
   if (!soiree) return <p>Chargement de la soirée...</p>;
 
   const ouverte = soiree.propositions.find((p) => p.id === ouverteId);
+  const prenomDe = (id: number) => soiree.membres.find((membre) => membre.id === id)?.prenom ?? '';
+  const membresSansFilm = soiree.membres.filter(
+    (membre) => !soiree.propositions.some((p) => p.membre_id === membre.id),
+  );
   const voteDe = (proposition: Proposition) =>
     proposition.votes.find((vote) => vote.membre_id === membreId)?.valeur;
 
@@ -111,63 +115,61 @@ export function SoireePage() {
       </section>
 
       <ul className="tickets tickets-soiree" aria-label="Films proposés">
-        {soiree.membres.map((membre, rang) => {
-          const proposition = soiree.propositions.find((p) => p.membre_id === membre.id);
-          return (
-            <li key={membre.id} className={proposition ? 'ticket ticket-film' : 'ticket ticket-film vierge'}>
-              <div className="ticket-corps">
-                <p className="ticket-entete">CinéMatch · Admission</p>
-                <h2>
-                  {proposition ? (
-                    <button type="button" className="ticket-ouvrir" onClick={() => ouvrir(proposition.id)}>
-                      {proposition.titre}
-                    </button>
-                  ) : (
-                    '???'
-                  )}
-                </h2>
-                <p>
-                  {proposition
-                    ? proposition.duree
-                      ? formaterDuree(proposition.duree)
-                      : 'Durée inconnue'
-                    : '?? min'}
-                </p>
-                <p className="ticket-membres">
-                  {proposition ? `Proposé par ${membre.prenom}` : `${membre.prenom} n'a pas encore choisi`}
-                </p>
-                {proposition && proposition.votes.length > 0 && (
-                  <ul className="poincons" aria-label="Votes">
-                    {proposition.votes.map((vote) => (
-                      <li
-                        key={vote.membre_id}
-                        className={`poincon ${vote.valeur}`}
-                        title={`${vote.prenom} : ${NOMS_VOTE[vote.valeur]}`}
-                      >
-                        <span role="img" aria-label={`${vote.prenom} : ${NOMS_VOTE[vote.valeur]}`}>
-                          {vote.valeur === 'non' && (
-                            <svg viewBox="0 0 20 20">
-                              <path d="M4 4l12 12M16 4L4 16" />
-                            </svg>
-                          )}
-                          {vote.valeur === 'vu' && (
-                            <svg viewBox="0 0 24 24">
-                              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
-                              <circle cx="12" cy="12" r="3" />
-                            </svg>
-                          )}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <div className="ticket-talon">
-                N°<strong>{rang + 1}</strong>
-              </div>
-            </li>
-          );
-        })}
+        {soiree.propositions.map((proposition, rang) => (
+          <li key={proposition.id} className="ticket ticket-film">
+            <div className="ticket-corps">
+              <p className="ticket-entete">CinéMatch · Admission</p>
+              <h2>
+                <button type="button" className="ticket-ouvrir" onClick={() => ouvrir(proposition.id)}>
+                  {proposition.titre}
+                </button>
+              </h2>
+              <p>{proposition.duree ? formaterDuree(proposition.duree) : 'Durée inconnue'}</p>
+              <p className="ticket-membres">Proposé par {prenomDe(proposition.membre_id)}</p>
+              {proposition.votes.length > 0 && (
+                <ul className="poincons" aria-label="Votes">
+                  {proposition.votes.map((vote) => (
+                    <li
+                      key={vote.membre_id}
+                      className={`poincon ${vote.valeur}`}
+                      title={`${vote.prenom} : ${NOMS_VOTE[vote.valeur]}`}
+                    >
+                      <span role="img" aria-label={`${vote.prenom} : ${NOMS_VOTE[vote.valeur]}`}>
+                        {vote.valeur === 'non' && (
+                          <svg viewBox="0 0 20 20">
+                            <path d="M4 4l12 12M16 4L4 16" />
+                          </svg>
+                        )}
+                        {vote.valeur === 'vu' && (
+                          <svg viewBox="0 0 24 24">
+                            <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="ticket-talon">
+              N°<strong>{rang + 1}</strong>
+            </div>
+          </li>
+        ))}
+        {membresSansFilm.map((membre) => (
+          <li key={`vierge-${membre.id}`} className="ticket ticket-film vierge">
+            <div className="ticket-corps">
+              <p className="ticket-entete">CinéMatch · Admission</p>
+              <h2>???</h2>
+              <p>?? min</p>
+              <p className="ticket-membres">{membre.prenom} n'a pas encore choisi</p>
+            </div>
+            <div className="ticket-talon">
+              N°<strong>?</strong>
+            </div>
+          </li>
+        ))}
       </ul>
 
       <nav className="barre-soiree" aria-label="Actions de la soirée">
@@ -182,7 +184,7 @@ export function SoireePage() {
       {ouverte && (
         <Fenetre titre={ouverte.titre} onFermer={() => ouvrir(null)}>
           <p>
-            Proposé par {soiree.membres.find((m) => m.id === ouverte.membre_id)?.prenom}
+            Proposé par {prenomDe(ouverte.membre_id)}
             {ouverte.duree && ` · ${formaterDuree(ouverte.duree)}`}
           </p>
           <Link to={`/films/${ouverte.tmdb_id}`}>Voir la fiche du film</Link>
