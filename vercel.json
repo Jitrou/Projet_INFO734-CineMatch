@@ -1,7 +1,7 @@
 {
   "framework": "vite",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/api/:path*", "destination": "/api?__vercel_path=/api/:path*" },
+    { "source": "/:path((?!api/).*)", "destination": "/index.html" }
   ]
 }
