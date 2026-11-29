@@ -32,7 +32,7 @@ export function FormulaireSoiree({ onCreee }: { onCreee: (soiree: Soiree) => voi
       <h2>Créer une soirée</h2>
       <label>
         Nom de la soirée
-        <input value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Vendredi Dune" />
+        <input value={nom} onChange={(e) => setNom(e.target.value)} placeholder="..." />
       </label>
       <label>
         Date
