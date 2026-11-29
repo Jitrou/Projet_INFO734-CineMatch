@@ -8,6 +8,18 @@ import { ErreurTmdb } from './tmdb.ts';
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
 
+app.use((req, _res, next) => {
+  if (process.env.VERCEL) {
+    const url = new URL(req.url, 'http://localhost');
+    const cheminApi = url.searchParams.get('__vercel_path');
+    if (cheminApi?.startsWith('/api/')) {
+      url.searchParams.delete('__vercel_path');
+      req.url = `${cheminApi}${url.search}`;
+    }
+  }
+  next();
+});
+
 app.use(express.json());
 
 const erreurCorps: ErrorRequestHandler = (err, _req, res, next) => {
@@ -42,4 +54,6 @@ const erreurServeur: ErrorRequestHandler = (err, _req, res, _next) => {
   res.status(500).json({ error: 'Erreur du serveur.' });
 };
 app.use(erreurServeur);
-app.listen(port, () => console.log(`API CinéMatch : http://localhost:${port}/api/sante`));
+
+export default app;
+if (!process.env.VERCEL) app.listen(port, () => console.log(`API CinéMatch : http://localhost:${port}/api/sante`));
