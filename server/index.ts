@@ -42,4 +42,6 @@ const erreurServeur: ErrorRequestHandler = (err, _req, res, _next) => {
   res.status(500).json({ error: 'Erreur du serveur.' });
 };
 app.use(erreurServeur);
-app.listen(port, () => console.log(`API CinéMatch : http://localhost:${port}/api/sante`));
+
+export default app;
+if (!process.env.VERCEL) app.listen(port, () => console.log(`API CinéMatch : http://localhost:${port}/api/sante`));

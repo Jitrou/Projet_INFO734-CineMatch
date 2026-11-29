@@ -1,53 +1,30 @@
 import { Router } from 'express';
+import type { Row } from '@libsql/client';
 import { db } from './db.ts';
 import { lireFilm } from './tmdb.ts';
 import { entierPositif } from './verifier.ts';
 
 export const soirees = Router();
 
-const insererSoiree = db.prepare('INSERT INTO soirees (nom, date) VALUES (?, ?)');
-const insererMembre = db.prepare('INSERT INTO membres (soiree_id, prenom) VALUES (?, ?)');
-const listerAVenir = db.prepare(
-  "SELECT id, nom, date FROM soirees WHERE date >= date('now', 'localtime') ORDER BY date, id",
-);
-const listerPassees = db.prepare(
-  "SELECT id, nom, date FROM soirees WHERE date < date('now', 'localtime') ORDER BY date DESC, id DESC",
-);
-const lireSoiree = db.prepare('SELECT id, nom, date FROM soirees WHERE id = ?');
-const supprimerSoiree = db.prepare('DELETE FROM soirees WHERE id = ?');
-const lireMembres = db.prepare('SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id');
-const lireClassement = db.prepare(
-  `SELECT p.id, p.membre_id, p.tmdb_id, p.titre, p.annee, p.affiche, p.duree,
+const listerAVenir =
+  "SELECT id, nom, date FROM soirees WHERE date >= date('now', 'localtime') ORDER BY date, id";
+const listerPassees =
+  "SELECT id, nom, date FROM soirees WHERE date < date('now', 'localtime') ORDER BY date DESC, id DESC";
+const lireMembres = 'SELECT id, prenom FROM membres WHERE soiree_id = ? ORDER BY id';
+const lireClassement = `SELECT p.id, p.membre_id, p.tmdb_id, p.titre, p.annee, p.affiche, p.duree,
           SUM(CASE v.valeur WHEN 'oui' THEN 1 WHEN 'non' THEN -1 ELSE 0 END) AS score,
           COUNT(CASE WHEN v.valeur = 'oui' THEN 1 END) AS nb_oui
    FROM propositions p
    LEFT JOIN votes v ON v.proposition_id = p.id
    WHERE p.soiree_id = ?
    GROUP BY p.id
-   ORDER BY score DESC, nb_oui DESC, p.id ASC`,
-);
-const lireVotes = db.prepare(
-  `SELECT v.membre_id, m.prenom, v.valeur
+   ORDER BY score DESC, nb_oui DESC, p.id ASC`;
+const lireVotes = `SELECT v.membre_id, m.prenom, v.valeur
    FROM votes v JOIN membres m ON m.id = v.membre_id
    WHERE v.proposition_id = ?
-   ORDER BY m.id`,
-);
-const membreDeLaSoiree = db.prepare('SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?');
-const dejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND tmdb_id = ?');
-const aDejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND membre_id = ?');
-const insererProposition = db.prepare(
-  `INSERT INTO propositions (soiree_id, membre_id, tmdb_id, titre, annee, affiche, duree)
-   VALUES (?, ?, ?, ?, ?, ?, ?)
-   ON CONFLICT (soiree_id, tmdb_id) DO NOTHING`,
-);
-const lirePropositionDeLaSoiree = db.prepare(
-  'SELECT membre_id FROM propositions WHERE id = ? AND soiree_id = ?',
-);
-const supprimerProposition = db.prepare('DELETE FROM propositions WHERE id = ?');
-const enregistrerVote = db.prepare(
-  `INSERT INTO votes (membre_id, proposition_id, valeur) VALUES (?, ?, ?)
-   ON CONFLICT (membre_id, proposition_id) DO UPDATE SET valeur = excluded.valeur`,
-);
+   ORDER BY m.id`;
+const lirePropositionDeLaSoiree =
+  'SELECT membre_id FROM propositions WHERE id = ? AND soiree_id = ?';
 
 type SoireeValide = { nom: string; date: string; membres: string[] };
 
@@ -78,7 +55,7 @@ function dateExiste(texte: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === texte;
 }
 
-soirees.post('/', (req, res) => {
+soirees.post('/', async (req, res) => {
   const resultat = verifierSoiree(req.body);
   if (typeof resultat === 'string') {
     res.status(400).json({ error: resultat });
@@ -86,57 +63,100 @@ soirees.post('/', (req, res) => {
   }
   const { nom, date, membres } = resultat;
 
-  let soiree;
-  db.exec('BEGIN');
+  const tx = await db.transaction('write');
   try {
-    const soireeId = Number(insererSoiree.run(nom, date).lastInsertRowid);
-    const membresCrees = membres.map((prenom) => ({
-      id: Number(insererMembre.run(soireeId, prenom).lastInsertRowid),
-      prenom,
-    }));
-    db.exec('COMMIT');
-    soiree = { id: soireeId, nom, date, membres: membresCrees };
+    const { lastInsertRowid } = await tx.execute({
+      sql: 'INSERT INTO soirees (nom, date) VALUES (?, ?)',
+      args: [nom, date],
+    });
+    if (lastInsertRowid === undefined) throw new Error("L'identifiant de la soirée créée est manquant.");
+
+    const soireeId = Number(lastInsertRowid);
+    const membresCrees = [];
+    for (const prenom of membres) {
+      const resultatMembre = await tx.execute({
+        sql: 'INSERT INTO membres (soiree_id, prenom) VALUES (?, ?)',
+        args: [lastInsertRowid, prenom],
+      });
+      if (resultatMembre.lastInsertRowid === undefined) {
+        throw new Error("L'identifiant du membre créé est manquant.");
+      }
+      membresCrees.push({ id: Number(resultatMembre.lastInsertRowid), prenom });
+    }
+
+    await tx.commit();
+    res.status(201).json({ id: soireeId, nom, date, membres: membresCrees });
   } catch (err) {
-    db.exec('ROLLBACK');
+    await tx.rollback();
     throw err;
   }
-
-  res.status(201).json(soiree);
 });
 
-function avecMembres(requete: typeof listerAVenir) {
-  return requete.all().map((s) => ({ ...s, membres: lireMembres.all(s.id) }));
+async function avecMembres(sql: string) {
+  const resultat = await db.execute(sql);
+  return Promise.all(
+    resultat.rows.map(async (soiree: Row) => ({
+      ...soiree,
+      membres: (await db.execute({ sql: lireMembres, args: [soiree.id] })).rows,
+    })),
+  );
 }
 
-soirees.get('/', (_req, res) => {
-  res.json({ aVenir: avecMembres(listerAVenir), passees: avecMembres(listerPassees) });
+soirees.get('/', async (_req, res) => {
+  const [aVenir, passees] = await Promise.all([avecMembres(listerAVenir), avecMembres(listerPassees)]);
+  res.json({ aVenir, passees });
 });
 
-soirees.get('/:id', (req, res) => {
+soirees.get('/:id', async (req, res) => {
   const id = entierPositif(req.params.id);
   if (id === null) {
     res.status(400).json({ error: "L'identifiant de la soirée doit être un entier positif." });
     return;
   }
 
-  const soiree = lireSoiree.get(id);
+  const resultatSoiree = await db.execute({
+    sql: 'SELECT id, nom, date FROM soirees WHERE id = ?',
+    args: [id],
+  });
+  const soiree = resultatSoiree.rows[0];
   if (!soiree) {
     res.status(404).json({ error: "Cette soirée n'existe pas." });
     return;
   }
 
-  const propositions = lireClassement.all(id).map((p) => ({ ...p, votes: lireVotes.all(p.id) }));
-  res.json({ ...soiree, membres: lireMembres.all(id), propositions });
+  const [membres, resultatPropositions] = await Promise.all([
+    db.execute({ sql: lireMembres, args: [id] }),
+    db.execute({ sql: lireClassement, args: [id] }),
+  ]);
+  const propositions = await Promise.all(
+    resultatPropositions.rows.map(async (proposition: Row) => ({
+      ...proposition,
+      votes: (await db.execute({ sql: lireVotes, args: [proposition.id] })).rows,
+    })),
+  );
+  res.json({ ...soiree, membres: membres.rows, propositions });
 });
 
-soirees.delete('/:id', (req, res) => {
+soirees.delete('/:id', async (req, res) => {
   const id = entierPositif(req.params.id);
   if (id === null) {
     res.status(400).json({ error: "L'identifiant de la soirée doit être un entier positif." });
     return;
   }
 
-  if (supprimerSoiree.run(id).changes === 0) {
+  const resultat = await db.batch(
+    [
+      {
+        sql: 'DELETE FROM votes WHERE proposition_id IN (SELECT id FROM propositions WHERE soiree_id = ?)',
+        args: [id],
+      },
+      { sql: 'DELETE FROM propositions WHERE soiree_id = ?', args: [id] },
+      { sql: 'DELETE FROM membres WHERE soiree_id = ?', args: [id] },
+      { sql: 'DELETE FROM soirees WHERE id = ?', args: [id] },
+    ],
+    'write',
+  );
+  if (resultat[3].rowsAffected === 0) {
     res.status(404).json({ error: "Cette soirée n'existe pas." });
     return;
   }
@@ -152,36 +172,49 @@ soirees.post('/:id/propositions', async (req, res) => {
     return;
   }
 
-  if (!lireSoiree.get(soireeId)) {
+  const resultatSoiree = await db.execute({
+    sql: 'SELECT id FROM soirees WHERE id = ?',
+    args: [soireeId],
+  });
+  if (resultatSoiree.rows.length === 0) {
     res.status(404).json({ error: "Cette soirée n'existe pas." });
     return;
   }
-  if (!membreDeLaSoiree.get(membreId, soireeId)) {
+  const resultatMembre = await db.execute({
+    sql: 'SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?',
+    args: [membreId, soireeId],
+  });
+  if (resultatMembre.rows.length === 0) {
     res.status(400).json({ error: 'Ce membre ne fait pas partie de cette soirée.' });
     return;
   }
-  if (dejaPropose.get(soireeId, tmdbId)) {
+  const resultatFilmDejaPropose = await db.execute({
+    sql: 'SELECT 1 FROM propositions WHERE soiree_id = ? AND tmdb_id = ?',
+    args: [soireeId, tmdbId],
+  });
+  if (resultatFilmDejaPropose.rows.length > 0) {
     res.status(409).json({ error: 'Ce film est déjà proposé.' });
     return;
   }
 
   const film = await lireFilm(tmdbId);
-  if (aDejaPropose.get(soireeId, membreId)) {
+  const resultatPropositionMembre = await db.execute({
+    sql: 'SELECT 1 FROM propositions WHERE soiree_id = ? AND membre_id = ?',
+    args: [soireeId, membreId],
+  });
+  if (resultatPropositionMembre.rows.length > 0) {
     res.status(409).json({ error: 'Tu as déjà proposé un film, retire-le pour en proposer un autre.' });
     return;
   }
 
-  const resultat = insererProposition.run(
-    soireeId,
-    membreId,
-    tmdbId,
-    film.titre,
-    film.annee,
-    film.affiche,
-    film.duree,
-  );
+  const resultat = await db.execute({
+    sql: `INSERT INTO propositions (soiree_id, membre_id, tmdb_id, titre, annee, affiche, duree)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (soiree_id, tmdb_id) DO NOTHING`,
+    args: [soireeId, membreId, tmdbId, film.titre, film.annee, film.affiche, film.duree],
+  });
 
-  if (resultat.changes === 0) {
+  if (resultat.rowsAffected === 0) {
     res.status(409).json({ error: 'Ce film est déjà proposé.' });
     return;
   }
@@ -197,7 +230,7 @@ soirees.post('/:id/propositions', async (req, res) => {
   });
 });
 
-soirees.delete('/:id/propositions/:propositionId', (req, res) => {
+soirees.delete('/:id/propositions/:propositionId', async (req, res) => {
   const soireeId = entierPositif(req.params.id);
   const propositionId = entierPositif(req.params.propositionId);
   const membreId = entierPositif(req.body?.membreId);
@@ -206,7 +239,11 @@ soirees.delete('/:id/propositions/:propositionId', (req, res) => {
     return;
   }
 
-  const proposition = lirePropositionDeLaSoiree.get(propositionId, soireeId);
+  const resultatProposition = await db.execute({
+    sql: lirePropositionDeLaSoiree,
+    args: [propositionId, soireeId],
+  });
+  const proposition = resultatProposition.rows[0];
   if (!proposition) {
     res.status(404).json({ error: "Cette proposition n'existe pas." });
     return;
@@ -216,13 +253,19 @@ soirees.delete('/:id/propositions/:propositionId', (req, res) => {
     return;
   }
 
-  supprimerProposition.run(propositionId);
+  await db.batch(
+    [
+      { sql: 'DELETE FROM votes WHERE proposition_id = ?', args: [propositionId] },
+      { sql: 'DELETE FROM propositions WHERE id = ?', args: [propositionId] },
+    ],
+    'write',
+  );
   res.status(204).end();
 });
 
 const VALEURS_DE_VOTE = ['oui', 'non', 'vu'];
 
-soirees.put('/:id/propositions/:propositionId/vote', (req, res) => {
+soirees.put('/:id/propositions/:propositionId/vote', async (req, res) => {
   const soireeId = entierPositif(req.params.id);
   const propositionId = entierPositif(req.params.propositionId);
   const membreId = entierPositif(req.body?.membreId);
@@ -237,15 +280,27 @@ soirees.put('/:id/propositions/:propositionId/vote', (req, res) => {
     return;
   }
 
-  if (!lirePropositionDeLaSoiree.get(propositionId, soireeId)) {
+  const resultatProposition = await db.execute({
+    sql: lirePropositionDeLaSoiree,
+    args: [propositionId, soireeId],
+  });
+  if (resultatProposition.rows.length === 0) {
     res.status(404).json({ error: "Cette proposition n'existe pas." });
     return;
   }
-  if (!membreDeLaSoiree.get(membreId, soireeId)) {
+  const resultatMembre = await db.execute({
+    sql: 'SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?',
+    args: [membreId, soireeId],
+  });
+  if (resultatMembre.rows.length === 0) {
     res.status(400).json({ error: 'Ce membre ne fait pas partie de cette soirée.' });
     return;
   }
 
-  enregistrerVote.run(membreId, propositionId, valeur);
+  await db.execute({
+    sql: `INSERT INTO votes (membre_id, proposition_id, valeur) VALUES (?, ?, ?)
+      ON CONFLICT (membre_id, proposition_id) DO UPDATE SET valeur = excluded.valeur`,
+    args: [membreId, propositionId, valeur],
+  });
   res.json({ membre_id: membreId, proposition_id: propositionId, valeur });
 });

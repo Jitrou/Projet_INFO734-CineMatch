@@ -1,10 +1,11 @@
-import { DatabaseSync } from 'node:sqlite';
+import { createClient } from '@libsql/client';
 
-export const db = new DatabaseSync(process.env.DB_FILE ?? 'cinematch.db');
+export const db = createClient({
+  url: process.env.TURSO_DATABASE_URL || 'file:cinematch.db',
+  authToken: process.env.TURSO_AUTH_TOKEN || undefined,
+});
 
-db.exec(`
-  PRAGMA foreign_keys = ON;
-
+await db.executeMultiple(`
   CREATE TABLE IF NOT EXISTS soirees (
     id INTEGER PRIMARY KEY,
     nom TEXT NOT NULL,
@@ -38,7 +39,7 @@ db.exec(`
   );
 `);
 
-const colonnes = db.prepare("SELECT name FROM pragma_table_info('propositions')").all();
-if (!colonnes.some((c) => c.name === 'duree')) {
-  db.exec('ALTER TABLE propositions ADD COLUMN duree INTEGER');
+const colonnes = await db.execute("SELECT name FROM pragma_table_info('propositions')");
+if (!colonnes.rows.some((c) => c.name === 'duree')) {
+  await db.execute('ALTER TABLE propositions ADD COLUMN duree INTEGER');
 }
