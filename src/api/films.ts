@@ -21,6 +21,7 @@ export type Film = FilmAccueil & {
   duree: number | null;
   genres: string[];
   bandeAnnonce: string | null;
+  plateformes: { nom: string; logo: string | null; lien: string | null }[];
 };
 
 export function lireFilm(id: string) {

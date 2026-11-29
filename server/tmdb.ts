@@ -19,6 +19,14 @@ type FilmTmdb = {
   runtime?: number | null;
   genres?: { name: string }[];
   videos?: { results?: VideoTmdb[] };
+  'watch/providers'?: {
+    results?: {
+      FR?: {
+        link?: string;
+        flatrate?: { provider_name: string; logo_path: string | null }[];
+      };
+    };
+  };
 };
 
 type VideoTmdb = { key: string; site: string; type: string; iso_639_1: string; official?: boolean };
@@ -69,9 +77,9 @@ function reduireFilm(f: FilmTmdb) {
 }
 
 export async function lireFilm(id: number) {
-  // Une seule requête : la fiche et ses vidéos (fr et en) arrivent ensemble.
+  // Une seule requête : la fiche, ses vidéos et ses plateformes arrivent ensemble.
   const f = await demanderTmdb<FilmTmdb>(`/movie/${id}`, {
-    append_to_response: 'videos',
+    append_to_response: 'videos,watch/providers',
     include_video_language: 'fr,en',
   });
   return {
@@ -81,6 +89,11 @@ export async function lireFilm(id: number) {
     duree: f.runtime || null,
     genres: (f.genres ?? []).map((g) => g.name),
     bandeAnnonce: choisirBandeAnnonce(f.videos?.results),
+    plateformes: (f['watch/providers']?.results?.FR?.flatrate ?? []).map((p) => ({
+      nom: p.provider_name,
+      logo: adresseImage(p.logo_path, 'w92'),
+      lien: f['watch/providers']?.results?.FR?.link ?? null,
+    })),
   };
 }
 

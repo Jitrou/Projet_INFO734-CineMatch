@@ -665,6 +665,53 @@ main {
   color: rgb(255 246 221 / 88%);
 }
 
+.plateformes {
+  margin-top: 24px;
+}
+
+.plateformes h2 {
+  margin: 0 0 10px;
+}
+
+.logos-plateformes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.logos-plateformes li {
+  display: grid;
+  min-width: 56px;
+  min-height: 56px;
+  place-items: center;
+  padding: 5px;
+  border-radius: 8px;
+  background: var(--papier);
+  color: var(--velours);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.logos-plateformes img {
+  display: block;
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+
+.plateformes > p {
+  margin: 0;
+}
+
+.plateformes .source-plateformes {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: rgb(255 246 221 / 72%);
+}
+
 @media (max-width: 640px) {
   .fiche-film {
     grid-template-columns: minmax(0, 1fr);
