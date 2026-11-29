@@ -70,6 +70,25 @@ export function FilmPage() {
               </ul>
             )}
             <p className="resume">{film.resume || 'Pas de résumé'}</p>
+            <section className="plateformes" aria-labelledby="titre-plateformes">
+              <h2 id="titre-plateformes">Où le regarder</h2>
+              {film.plateformes.length > 0 ? (
+                <ul className="logos-plateformes">
+                  {film.plateformes.map((plateforme) => (
+                    <li key={plateforme.nom}>
+                      {plateforme.logo ? (
+                        <img src={plateforme.logo} alt={plateforme.nom} title={plateforme.nom} />
+                      ) : (
+                        plateforme.nom
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Disponible sur aucune plateforme en France</p>
+              )}
+              <p className="source-plateformes">Données JustWatch</p>
+            </section>
             {film.bandeAnnonce && (
               <button type="button" className="bouton bouton-bande-annonce" onClick={() => setVideoOuverte(true)}>
                 Voir la bande-annonce
