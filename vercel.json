@@ -1,5 +1,10 @@
 {
   "framework": "vite",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "server/**"
+    }
+  },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api?__vercel_path=/api/:path*" },
     { "source": "/:path((?!api/).*)", "destination": "/index.html" }
