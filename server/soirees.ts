@@ -34,7 +34,6 @@ const lireVotes = db.prepare(
 );
 const membreDeLaSoiree = db.prepare('SELECT 1 FROM membres WHERE id = ? AND soiree_id = ?');
 const dejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND tmdb_id = ?');
-const aDejaPropose = db.prepare('SELECT 1 FROM propositions WHERE soiree_id = ? AND membre_id = ?');
 const insererProposition = db.prepare(
   `INSERT INTO propositions (soiree_id, membre_id, tmdb_id, titre, annee, affiche, duree)
    VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -166,10 +165,6 @@ soirees.post('/:id/propositions', async (req, res) => {
   }
 
   const film = await lireFilm(tmdbId);
-  if (aDejaPropose.get(soireeId, membreId)) {
-    res.status(409).json({ error: 'Tu as déjà proposé un film, retire-le pour en proposer un autre.' });
-    return;
-  }
 
   const resultat = insererProposition.run(
     soireeId,
