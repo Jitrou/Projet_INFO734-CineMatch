@@ -12,7 +12,7 @@ import {
 } from '../api/soirees';
 import { BoutonGoogleCalendar } from '../components/BoutonGoogleCalendar';
 import { Fenetre } from '../components/Fenetre';
-import { formaterDate, formaterDuree } from '../dates';
+import { formaterDate, formaterDateCourte, formaterDuree } from '../dates';
 import { enregistrerMembreChoisi, lireMembreChoisi } from '../membre';
 
 export function SoireePage() {
@@ -86,6 +86,7 @@ export function SoireePage() {
   const membresSansFilm = soiree.membres.filter(
     (membre) => !soiree.propositions.some((p) => p.membre_id === membre.id),
   );
+  const enteteTicket = `CinéMatch · Séance du ${formaterDateCourte(soiree.date)}`;
   const voteDe = (proposition: Proposition) =>
     proposition.votes.find((vote) => vote.membre_id === membreId)?.valeur;
 
@@ -118,7 +119,7 @@ export function SoireePage() {
         {soiree.propositions.map((proposition, rang) => (
           <li key={proposition.id} className="ticket ticket-film">
             <div className="ticket-corps">
-              <p className="ticket-entete">CinéMatch · Admission</p>
+              <p className="ticket-entete">{enteteTicket}</p>
               <h2>
                 <button type="button" className="ticket-ouvrir" onClick={() => ouvrir(proposition.id)}>
                   {proposition.titre}
@@ -160,7 +161,7 @@ export function SoireePage() {
         {membresSansFilm.map((membre) => (
           <li key={`vierge-${membre.id}`} className="ticket ticket-film vierge">
             <div className="ticket-corps">
-              <p className="ticket-entete">CinéMatch · Admission</p>
+              <p className="ticket-entete">{enteteTicket}</p>
               <h2>???</h2>
               <p>?? min</p>
               <p className="ticket-membres">{membre.prenom} n'a pas encore choisi</p>

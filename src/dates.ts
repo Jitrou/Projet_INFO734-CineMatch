@@ -6,8 +6,19 @@ const formatDate = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+const formatDateCourte = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: '2-digit',
+  timeZone: 'UTC',
+});
+
 export function formaterDate(date: string) {
   return formatDate.format(new Date(date));
+}
+
+export function formaterDateCourte(date: string) {
+  return formatDateCourte.format(new Date(date));
 }
 
 export function formaterDuree(minutes: number) {
